@@ -6,6 +6,7 @@ require_once __DIR__ . "/models/Post.php";
 require_once __DIR__ . "/models/UploadQuota.php";
 require_once __DIR__ . "/models/KeywordFilter.php";
 require_once __DIR__ . "/models/ImageConverter.php";
+require_once __DIR__ . "/includes/flash.php";
 
 // Only errors caused by the user's input should be displayed in detail.
 // Unexpected server/database errors are logged and shown as a generic message.
@@ -38,11 +39,22 @@ $allowedTopics = [
 ];
 
 // Variables are also used by the form to keep the user's input after an error.
-$errorMessage = "";
 $title = "";
 $description = "";
 $topic = "";
 $sources = "";
+
+// Restore previously entered form data after a failed submission.
+if ($_SERVER["REQUEST_METHOD"] === "GET") {
+    $formData = $_SESSION["upload_form_data"] ?? [];
+
+    $title = $formData["title"] ?? "";
+    $description = $formData["description"] ?? "";
+    $topic = $formData["topic"] ?? "";
+    $sources = $formData["sources"] ?? "";
+
+    unset($_SESSION["upload_form_data"]);
+}
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $title = is_string($_POST["title"] ?? null) ? trim($_POST["title"]) : "";
@@ -317,25 +329,36 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
 
         if ($e instanceof UploadFormValidationException) {
-            if (http_response_code() !== 403) {
-                http_response_code(400);
-            }
-
             $errorMessage = $e->getMessage();
         } elseif (
             $e->getMessage() ===
             "Image requires too much memory to process. Try uploading a smaller image."
         ) {
-            http_response_code(400);
             $errorMessage = "This image requires too much memory to process. Try uploading a smaller image.";
         } else {
             error_log("Post creation failed: " . $e->getMessage());
-            http_response_code(500);
+
             $errorMessage = "Could not create the post. Please try again later.";
         }
+
+        // Preserve the text fields so the user does not lose their work.
+        $_SESSION["upload_form_data"] = [
+            "title" => $title,
+            "description" => $description,
+            "topic" => $topic,
+            "sources" => $sources
+        ];
+
+        // Display the error after redirecting back to the create-post page.
+        flash_set("error", $errorMessage);
+
+        http_response_code(303);
+        header("Location: upload.php");
+        exit;
     }
 }
 
+$flashMessage = flash_get();
 require_once __DIR__ . "/includes/user_header.php";
 ?>
 
@@ -347,9 +370,9 @@ require_once __DIR__ . "/includes/user_header.php";
         </div>
     </header>
 
-    <?php if ($errorMessage !== ""): ?>
+    <?php if ($flashMessage !== null && $flashMessage["type"] === "error"): ?>
         <div class="create-error" role="alert">
-            <?= htmlspecialchars($errorMessage, ENT_QUOTES, "UTF-8") ?>
+            <?= htmlspecialchars($flashMessage["message"], ENT_QUOTES, "UTF-8") ?>
         </div>
     <?php endif; ?>
 
