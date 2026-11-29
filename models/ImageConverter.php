@@ -1,5 +1,7 @@
 <?php
 
+class ImageValidationException extends RuntimeException {}
+
 class ImageConverter
 {
     // Maximum output dimension (longest side).
@@ -26,7 +28,7 @@ class ImageConverter
         string $uploadDirectory
     ): array {
         if (!is_file($sourcePath) || !is_readable($sourcePath)) {
-            throw new RuntimeException("Invalid image file.");
+            throw new ImageValidationException("Invalid image file.");
         }
 
         if (!extension_loaded("gd")) {
@@ -44,13 +46,13 @@ class ImageConverter
         ];
 
         if (!in_array($mimeType, $allowedTypes, true)) {
-            throw new RuntimeException("Unsupported image format.");
+            throw new ImageValidationException("Unsupported image format.");
         }
 
         $imageInfo = @getimagesize($sourcePath);
 
         if ($imageInfo === false) {
-            throw new RuntimeException("Invalid image.");
+            throw new ImageValidationException("Invalid image.");
         }
 
         $width = (int) $imageInfo[0];
@@ -63,7 +65,7 @@ class ImageConverter
             $height > 6000 ||
             ($width * $height) > 24000000
         ) {
-            throw new RuntimeException("Image dimensions are too large.");
+            throw new ImageValidationException("Image dimensions are too large.");
         }
 
         if (
@@ -121,7 +123,7 @@ class ImageConverter
         $sourceImage = @$loader($sourcePath);
 
         if ($sourceImage === false) {
-            throw new RuntimeException("Could not load image.");
+            throw new ImageValidationException("Could not load image.");
         }
 
         $outputImage = null;
@@ -446,7 +448,7 @@ class ImageConverter
         $currentMemory = memory_get_usage(true);
 
         if (($currentMemory + $estimatedMemory) > $limitBytes) {
-            throw new RuntimeException(
+            throw new ImageValidationException(
                 "Image requires too much memory to process. "
                     . "Try uploading a smaller image."
             );

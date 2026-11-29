@@ -330,11 +330,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         if ($e instanceof UploadFormValidationException) {
             $errorMessage = $e->getMessage();
-        } elseif (
-            $e->getMessage() ===
-            "Image requires too much memory to process. Try uploading a smaller image."
-        ) {
-            $errorMessage = "This image requires too much memory to process. Try uploading a smaller image.";
+        } elseif ($e instanceof ImageValidationException) {
+            $errorMessage = $e->getMessage();
         } else {
             error_log("Post creation failed: " . $e->getMessage());
 
