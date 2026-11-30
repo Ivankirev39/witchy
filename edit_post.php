@@ -7,7 +7,10 @@ require_once __DIR__ . "/models/KeywordFilter.php";
 require_once __DIR__ . "/models/ImageConverter.php";
 require_once __DIR__ . "/models/UploadQuota.php";
 
+// Maximum number of media files allowed per post.
 $maxPostMediaFiles = UploadQuota::MAX_POST_MEDIA_FILES;
+
+// Maximum combined media size per post, converted to MB for display.
 $maxPostMediaSizeMb = intdiv(
     UploadQuota::MAX_POST_MEDIA_SIZE,
     UploadQuota::BYTES_PER_MEGABYTE
