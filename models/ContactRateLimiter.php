@@ -1,3 +1,4 @@
+
 <?php
 
 class ContactRateLimiter
@@ -35,7 +36,6 @@ class ContactRateLimiter
                 INSERT IGNORE INTO contact_rate_limit_keys (ip_hash)
                 VALUES (?)
             ");
-
             $keyStmt->execute([$ipHash]);
 
             // Lock this IP's row to prevent simultaneous submissions.
@@ -45,7 +45,6 @@ class ContactRateLimiter
                 WHERE ip_hash = ?
                 FOR UPDATE
             ");
-
             $lockStmt->execute([$ipHash]);
 
             // Count submissions from this IP in the last 15 minutes.
@@ -53,9 +52,8 @@ class ContactRateLimiter
                 SELECT COUNT(*)
                 FROM contact_rate_limit_events
                 WHERE ip_hash = ?
-                AND submitted_at >= NOW() - INTERVAL 15 MINUTE
+                AND submitted_at >= NOW() - INTERVAL " . self::TIME_WINDOW_MINUTES . " MINUTE
             ");
-
             $countStmt->execute([$ipHash]);
 
             $submissionCount = (int) $countStmt->fetchColumn();
@@ -71,7 +69,6 @@ class ContactRateLimiter
                 (user_id, name, email, category, subject, message)
                 VALUES (?, ?, ?, ?, ?, ?)
             ");
-
             $requestStmt->execute([
                 $userId,
                 $name,
@@ -86,12 +83,9 @@ class ContactRateLimiter
                 INSERT INTO contact_rate_limit_events (ip_hash)
                 VALUES (?)
             ");
-
             $eventStmt->execute([$ipHash]);
 
             $this->db->commit();
-
-            return true;
 
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) {
@@ -100,5 +94,19 @@ class ContactRateLimiter
 
             throw $e;
         }
+
+        try {
+            // Delete rate-limit events older than the 15-minute window.
+            $cleanupStmt = $this->db->prepare("
+                DELETE FROM contact_rate_limit_events
+                WHERE submitted_at < NOW() - INTERVAL " . self::TIME_WINDOW_MINUTES . " MINUTE
+            ");
+            $cleanupStmt->execute();
+
+        } catch (Throwable $e) {
+            error_log("Contact rate-limit cleanup failed: " . $e->getMessage());
+        }
+
+        return true;
     }
 }
