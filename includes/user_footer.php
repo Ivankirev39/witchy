@@ -29,19 +29,11 @@ require_once __DIR__ . "/../config/bootstrap.php";
 
     <nav class="user-footer-nav" aria-label="Footer navigation">
 
-        <a href="<?= BASE_URL ?>feed.php">Home</a>
-
-        <a href="<?= BASE_URL ?>explore.php">Explore</a>
-
-        <a href="<?= BASE_URL ?>rules.php">Rules</a>
-
-        <a href="<?= BASE_URL ?>saved.php">Saved</a>
-
-        <a href="<?= BASE_URL ?>profile.php">Profile</a>
-
         <a href="<?= BASE_URL ?>help.php">Help</a>
 
-        <a href="<?= BASE_URL ?>privacy.php">Privacy Policy</a>
+        <a href="<?= BASE_URL ?>user_privacy.php">Privacy Policy</a>
+
+        <a href="<?= BASE_URL ?>contact.php">Contact</a>
 
     </nav>
 
