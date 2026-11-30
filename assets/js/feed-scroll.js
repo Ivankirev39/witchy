@@ -1,4 +1,24 @@
 (() => {
+    let isLoggingOut = false;
+
+    document.addEventListener("submit", (event) => {
+        const form = event.target;
+
+        if (!(form instanceof HTMLFormElement)) return;
+
+        const action = new URL(form.action, window.location.href);
+
+        if (!action.pathname.endsWith("/logout.php")) return;
+
+        isLoggingOut = true;
+
+        Object.keys(sessionStorage).forEach((key) => {
+            if (key.startsWith("witchy-feed-scroll:")) {
+                sessionStorage.removeItem(key);
+            }
+        });
+    });
+
     const isFeed = window.location.pathname.endsWith("/feed.php");
 
     if (!isFeed) return;
@@ -15,6 +35,8 @@
     }
 
     window.addEventListener("pagehide", () => {
+        if (isLoggingOut) return;
+
         sessionStorage.setItem(feedScrollKey, String(window.scrollY));
     });
 
