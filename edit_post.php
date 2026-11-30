@@ -10,11 +10,7 @@ require_once __DIR__ . "/models/UploadQuota.php";
 // Maximum number of media files allowed per post.
 $maxPostMediaFiles = UploadQuota::MAX_POST_MEDIA_FILES;
 
-// Maximum combined media size per post, converted to MB for display.
-$maxPostMediaSizeMb = intdiv(
-    UploadQuota::MAX_POST_MEDIA_SIZE,
-    UploadQuota::BYTES_PER_MEGABYTE
-);
+
 
 function getSafeEditReturnUrl($url)
 {
@@ -266,10 +262,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
         );
 
-        if (count($remainingMedia) + count($mediaFiles) > $maxPostMediaFiles) {
-            $errorMessage = "A post can have a maximum of "
-                . UploadQuota::MAX_POST_MEDIA_FILES
-                . " images or videos.";
+        if (count($remainingMedia) + count($mediaFiles) > 5) {
+            $errorMessage = "A post can have a maximum of 5 images or videos.";
         }
     }
 
@@ -307,9 +301,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $totalMediaSize += $fileSize;
 
             if ($totalMediaSize > $maxTotalMediaSize) {
-                $errorMessage = "The total media size cannot exceed "
-                    . $maxPostMediaSizeMb
-                    . " MB.";
+                $errorMessage = "The total media size cannot exceed 35 MB.";
                 break;
             }
 
@@ -467,13 +459,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             } elseif ($e->getMessage() === "Total storage limit exceeded.") {
                 $errorMessage = "Your total storage limit has been reached.";
             } elseif ($e->getMessage() === "Post media limit exceeded.") {
-                $errorMessage = "A post can have a maximum of "
-                    . $maxPostMediaFiles
-                    . " images or videos.";
+                $errorMessage = "A post can have a maximum of 5 images or videos.";
             } elseif ($e->getMessage() === "Post media size limit exceeded.") {
-                $errorMessage = "The total media size cannot exceed "
-                    . $maxPostMediaSizeMb
-                    . " MB.";
+                $errorMessage = "The total media size cannot exceed 35 MB.";
             } elseif ($e->getMessage() === "Invalid media selection.") {
                 $errorMessage = "One of the selected media files is invalid.";
             } elseif (
@@ -622,8 +610,7 @@ require_once __DIR__ . "/includes/user_header.php";
 
                 <small>
                     Keep your current media, remove individual files, or add more.
-                    Maximum <?= $maxPostMediaFiles ?> files and
-                    <?= $maxPostMediaSizeMb ?> MB in total per post.
+                    Maximum 5 files and 35 MB in total per post.
                 </small>
             </div>
 
