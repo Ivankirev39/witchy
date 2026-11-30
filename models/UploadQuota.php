@@ -4,8 +4,16 @@ class UploadQuota
 {
     private PDO $db;
 
-    private const MAX_DAILY_UPLOAD = 100 * 1024 * 1024; // Daily upload limit of 100 MB
-    private const MAX_TOTAL_STORAGE = 500 * 1024 * 1024; // Total storage limit of 500 MB
+    public const BYTES_PER_MEGABYTE = 1024 * 1024; // Bytes in one megabyte.
+
+    public const MAX_DAILY_UPLOAD = 100 * self::BYTES_PER_MEGABYTE; // Maximum upload volume per user in 24 hours.
+    public const MAX_TOTAL_STORAGE = 500 * self::BYTES_PER_MEGABYTE; // Maximum stored post-media size per user.
+    public const MAX_POST_MEDIA_FILES = 5; // Maximum images or videos attached to one post.
+    public const MAX_POST_MEDIA_SIZE = 35 * self::BYTES_PER_MEGABYTE; // Maximum combined media size per post.
+    public const MAX_PROFILE_IMAGE_SIZE = 10 * self::BYTES_PER_MEGABYTE; // Maximum size for a profile or cover image.
+    public const MAX_COMMENT_IMAGE_SIZE = 5 * self::BYTES_PER_MEGABYTE; // Maximum size for a comment image.
+    public const MAX_IMAGE_SIDE = 6000; // Maximum image width or height, in pixels.
+    public const MAX_IMAGE_PIXELS = 24_000_000; // Maximum total pixels in an image.
 
     public function __construct(PDO $db)
     {
