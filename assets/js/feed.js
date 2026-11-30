@@ -1,3 +1,32 @@
+function showCommentFormMessage(form, message) {
+    let messageElement = form.querySelector(".comment-form-message");
+
+    if (!messageElement) {
+        messageElement = document.createElement("p");
+        messageElement.className = "comment-form-message";
+        messageElement.setAttribute("role", "alert");
+        messageElement.setAttribute("aria-live", "assertive");
+        form.appendChild(messageElement);
+
+        form.addEventListener("input", () => {
+            messageElement.hidden = true;
+            messageElement.textContent = "";
+        });
+    }
+
+    messageElement.textContent = message;
+    messageElement.hidden = false;
+}
+
+function clearCommentFormMessage(form) {
+    const messageElement = form.querySelector(".comment-form-message");
+
+    if (messageElement) {
+        messageElement.hidden = true;
+        messageElement.textContent = "";
+    }
+}
+
 // VIDEO AUTOPLAY
 const feedVideos = document.querySelectorAll(".post-media-video");
 
@@ -12,18 +41,14 @@ const videoObserver = new IntersectionObserver((entries) => {
         const video = entry.target;
 
         if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
-
-            // Make absolutely sure it is muted before autoplay
             video.muted = true;
 
-            // Pause other videos
             feedVideos.forEach((otherVideo) => {
                 if (otherVideo !== video && !otherVideo.paused) {
                     otherVideo.pause();
                 }
             });
 
-            // Start this video
             const playPromise = video.play();
 
             if (playPromise !== undefined) {
@@ -31,7 +56,6 @@ const videoObserver = new IntersectionObserver((entries) => {
                     console.log("Video autoplay blocked:", error);
                 });
             }
-
         } else {
             video.pause();
         }
@@ -164,6 +188,7 @@ document.querySelectorAll(".comment-form").forEach((form) => {
         if (input.value.trim() === "" && !mediaInput.files.length) {
             return;
         }
+
         if (mediaInput.files.length && mediaInput.files[0].size > 5 * 1024 * 1024) {
             alert("Image must be smaller than 5 MB.");
             return;
@@ -176,31 +201,34 @@ document.querySelectorAll(".comment-form").forEach((form) => {
                 method: "POST",
                 body: new FormData(form),
                 headers: {
-                    "X-Requested-With": "XMLHttpRequest"
+                    "X-Requested-With": "XMLHttpRequest",
+                    "Accept": "application/json"
                 }
             });
 
-            if (!response.ok) {
-                throw new Error("Comment request failed");
-            }
-
             const data = await response.json();
 
-            if (!data.success) {
-                throw new Error("Comment was not added");
+            if (!response.ok || !data.success) {
+                throw new Error(data.message || "Could not post your comment.");
             }
+
+            clearCommentFormMessage(form);
 
             const newComment = document.createElement("div");
             newComment.className = "comment";
+
             const username = document.createElement("strong");
             username.textContent = data.username;
+
             const content = document.createElement("div");
             content.className = "feed-comment-content";
+
             if (data.comment) {
                 const text = document.createElement("p");
                 text.textContent = data.comment;
                 content.appendChild(text);
             }
+
             if (data.media_url) {
                 const image = document.createElement("img");
                 image.className = "comment-media";
@@ -209,43 +237,58 @@ document.querySelectorAll(".comment-form").forEach((form) => {
                 image.loading = "lazy";
                 content.appendChild(image);
             }
+
             const deleteForm = document.createElement("form");
             deleteForm.action = "comment_delete.php";
             deleteForm.method = "POST";
             deleteForm.className = "delete-comment-form";
+
             const commentId = document.createElement("input");
             commentId.type = "hidden";
             commentId.name = "comment_id";
             commentId.value = data.comment_id;
+
             const postId = document.createElement("input");
             postId.type = "hidden";
             postId.name = "post_id";
             postId.value = form.querySelector('input[name="post_id"]').value;
+
             const returnTo = document.createElement("input");
             returnTo.type = "hidden";
             returnTo.name = "return_to";
             returnTo.value = "feed";
+
             const csrfToken = document.createElement("input");
             csrfToken.type = "hidden";
             csrfToken.name = "csrf_token";
             csrfToken.value = form.querySelector('input[name="csrf_token"]').value;
+
             const deleteButton = document.createElement("button");
             deleteButton.type = "submit";
             deleteButton.className = "delete-comment-button";
             deleteButton.textContent = "Delete";
+
             deleteForm.append(commentId, postId, returnTo, csrfToken, deleteButton);
             content.appendChild(deleteForm);
+
             const date = document.createElement("small");
             date.textContent = data.created_at;
+
             newComment.appendChild(username);
             newComment.appendChild(content);
             newComment.appendChild(date);
+
             comments.appendChild(newComment);
             count.textContent = data.comment_count;
+
             form.reset();
 
         } catch (error) {
             console.error("Comment error:", error);
+            showCommentFormMessage(
+                form,
+                error.message || "Could not post your comment. Please try again."
+            );
         } finally {
             button.disabled = false;
         }
@@ -294,10 +337,7 @@ document.addEventListener("submit", async (event) => {
             throw new Error("Comment could not be deleted");
         }
 
-        // Remove the comment from the page
         comment.remove();
-
-        // Update comment count
         count.textContent = data.comment_count;
 
     } catch (error) {
@@ -313,6 +353,7 @@ document.querySelectorAll(".comment-form").forEach((form) => {
     const image = preview.querySelector(".comment-preview-image");
     const remove = preview.querySelector(".comment-preview-remove");
     let previewUrl = null;
+
     function clearPreview() {
         if (previewUrl) URL.revokeObjectURL(previewUrl);
         previewUrl = null;
@@ -320,24 +361,31 @@ document.querySelectorAll(".comment-form").forEach((form) => {
         image.removeAttribute("src");
         preview.hidden = true;
     }
+
     input.addEventListener("change", () => {
         if (previewUrl) URL.revokeObjectURL(previewUrl);
         previewUrl = null;
+
         const file = input.files[0];
+
         if (!file) {
             clearPreview();
             return;
         }
+
         if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(file.type) || file.size > 5 * 1024 * 1024) {
             alert("Choose a JPG, PNG, WEBP or GIF smaller than 5 MB.");
             clearPreview();
             return;
         }
+
         previewUrl = URL.createObjectURL(file);
         image.src = previewUrl;
         preview.hidden = false;
     });
+
     remove.addEventListener("click", clearPreview);
+
     form.addEventListener("reset", () => {
         if (previewUrl) URL.revokeObjectURL(previewUrl);
         previewUrl = null;
@@ -352,18 +400,25 @@ commentLightbox.className = "comment-image-lightbox";
 commentLightbox.hidden = true;
 commentLightbox.innerHTML = '<button type="button" class="comment-image-lightbox-close" aria-label="Close image">×</button><img alt="Enlarged comment image">';
 document.body.appendChild(commentLightbox);
+
 const lightboxImage = commentLightbox.querySelector("img");
 let previousLightboxFocus = null;
+
 function closeCommentLightbox() {
     commentLightbox.hidden = true;
     lightboxImage.removeAttribute("src");
     document.body.style.overflow = "";
+
     if (previousLightboxFocus) previousLightboxFocus.focus();
+
     previousLightboxFocus = null;
 }
+
 document.addEventListener("click", (event) => {
     const image = event.target.closest(".comment-preview-image, .feed-comment-content .comment-media");
+
     if (!image) return;
+
     event.preventDefault();
     previousLightboxFocus = document.activeElement;
     lightboxImage.src = image.currentSrc || image.src;
@@ -371,7 +426,9 @@ document.addEventListener("click", (event) => {
     document.body.style.overflow = "hidden";
     commentLightbox.querySelector(".comment-image-lightbox-close").focus();
 });
+
 commentLightbox.addEventListener("click", closeCommentLightbox);
+
 document.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && !commentLightbox.hidden) closeCommentLightbox();
 });
@@ -382,11 +439,13 @@ document.querySelectorAll(".feed-follow-form").forEach((form) => {
         event.preventDefault();
 
         const userId = form.querySelector('input[name="user_id"]').value;
+
         const matchingForms = Array.from(
             document.querySelectorAll(".feed-follow-form")
         ).filter((otherForm) => {
             return otherForm.querySelector('input[name="user_id"]').value === userId;
         });
+
         const matchingButtons = matchingForms.map((matchingForm) => {
             return matchingForm.querySelector(".feed-follow-button");
         });
@@ -418,6 +477,7 @@ document.querySelectorAll(".feed-follow-form").forEach((form) => {
                 button.classList.toggle("active", data.following);
                 button.textContent = data.following ? "Following" : "Follow";
             });
+
         } catch (error) {
             console.error("Follow error:", error);
         } finally {
@@ -427,7 +487,6 @@ document.querySelectorAll(".feed-follow-form").forEach((form) => {
         }
     });
 });
-
 
 // LOAD MORE COMMENTS — FEED
 document.querySelectorAll(".post-card .load-more-comments-button").forEach(button => {
@@ -491,7 +550,6 @@ document.querySelectorAll(".post-card .load-more-comments-button").forEach(butto
                     content.appendChild(imageLink);
                 }
 
-                // Delete button only for comments owned by current user
                 const currentUserId = Number(
                     document.querySelector(".feed-page")?.dataset.userId
                 );
@@ -527,6 +585,7 @@ document.querySelectorAll(".post-card .load-more-comments-button").forEach(butto
                     form.appendChild(deleteButton);
                     content.appendChild(form);
                 }
+
                 if (Number(comment.user_id) !== currentUserId) {
                     const reportButton = document.createElement("button");
                     reportButton.type = "button";
@@ -536,6 +595,7 @@ document.querySelectorAll(".post-card .load-more-comments-button").forEach(butto
                     reportButton.dataset.targetId = comment.comment_id;
                     content.appendChild(reportButton);
                 }
+
                 const date = document.createElement("small");
                 date.textContent = comment.created_at;
 
@@ -559,6 +619,7 @@ document.querySelectorAll(".post-card .load-more-comments-button").forEach(butto
         }
     });
 });
+
 // REPORT FUNCTION MODAL
 (() => {
     const modal = document.getElementById("report-modal");
@@ -606,7 +667,6 @@ document.querySelectorAll(".post-card .load-more-comments-button").forEach(butto
         modal.hidden = true;
     }
 
-    // OPEN REPORT MODAL
     document.addEventListener("click", (event) => {
         const button = event.target.closest(".report-button");
 
@@ -618,28 +678,24 @@ document.querySelectorAll(".post-card .load-more-comments-button").forEach(butto
         );
     });
 
-    // CLOSE BUTTONS
     modal.querySelector(".report-modal-close")
         ?.addEventListener("click", closeReportModal);
 
     modal.querySelector(".report-cancel-button")
         ?.addEventListener("click", closeReportModal);
 
-    // CLOSE WHEN CLICKING OUTSIDE
     modal.addEventListener("click", (event) => {
         if (event.target === modal) {
             closeReportModal();
         }
     });
 
-    // CLOSE WITH ESCAPE
     document.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && !modal.hidden) {
             closeReportModal();
         }
     });
 
-    // SUBMIT REPORT WITHOUT RELOADING
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
 
@@ -903,6 +959,8 @@ document.addEventListener("submit", async (event) => {
             throw new Error(data.message || "Reply could not be added.");
         }
 
+        clearCommentFormMessage(form);
+
         const reply = {
             comment_id: data.comment_id,
             user_id: data.user_id,
@@ -968,7 +1026,10 @@ document.addEventListener("submit", async (event) => {
 
     } catch (error) {
         console.error("Reply error:", error);
-        alert(error.message);
+        showCommentFormMessage(
+            form,
+            error.message || "Could not post your reply. Please try again."
+        );
     } finally {
         button.disabled = false;
     }
@@ -991,7 +1052,7 @@ async function loadCommentReplies(comment, button) {
         formData.append("parent_comment_id", parentCommentId);
         formData.append("offset", offset);
 
-        const response = await fetch("/get_comment_replies.php", {
+        const response = await fetch("get_comment_replies.php", {
             method: "POST",
             body: formData,
             headers: {
@@ -1059,9 +1120,9 @@ async function loadCommentReplies(comment, button) {
             button.textContent = "Hide replies";
         }
     }
+
     button.disabled = false;
 }
-
 
 document.addEventListener("click", async (event) => {
     const viewButton = event.target.closest(".view-replies-button");
@@ -1097,4 +1158,3 @@ document.addEventListener("click", async (event) => {
         await loadCommentReplies(comment, moreButton);
     }
 });
-

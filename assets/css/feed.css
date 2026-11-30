@@ -1687,3 +1687,47 @@ html.dark-mode .comment-reply-form button:hover {
 html.feed-restoring body {
     visibility: hidden;
 }
+
+/* COMMENT AND REPLY FORM ERROR MESSAGES */
+
+.comment-form-message {
+    margin: 0;
+    padding: 9px 12px;
+    border: 1px solid rgba(210, 75, 75, 0.4);
+    border-radius: 8px;
+    background: rgba(210, 75, 75, 0.1);
+    color: #b83232;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.comment-form-message[hidden] {
+    display: none;
+}
+
+/* FEED COMMENT FORM */
+
+.comment-form > .comment-form-message {
+    grid-column: 1 / -1;
+    width: 100%;
+}
+
+/* REPLY FORM */
+
+.comment-reply-form {
+    flex-wrap: wrap;
+}
+
+.comment-reply-form > .comment-form-message {
+    flex: 0 0 100%;
+    width: 100%;
+}
+
+/* DARK MODE */
+
+html.dark-mode .comment-form-message {
+    border-color: rgba(210, 75, 75, 0.4);
+    background: rgba(210, 75, 75, 0.12);
+    color: #f19b9b;
+}

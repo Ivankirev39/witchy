@@ -1002,6 +1002,41 @@ button.post-detail-action:hover {
     transition: background 0.2s ease, color 0.2s ease;
 }
 
+.comment-form-message {
+    display: block;
+    flex: 0 0 100%;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 9px 12px;
+    border: 1px solid rgba(210, 75, 75, 0.4);
+    border-radius: 8px;
+    background: rgba(210, 75, 75, 0.1);
+    color: #b83232;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.comment-form-message[hidden] {
+    display: none;
+}
+
+html.dark-mode .comment-form-message {
+    border-color: rgba(210, 75, 75, 0.4);
+    background: rgba(210, 75, 75, 0.12);
+    color: #f19b9b;
+}
+
+.comment-reply-form {
+    flex-wrap: wrap;
+}
+
+.comment-reply-form > .comment-form-message {
+    flex: 0 0 100%;
+    width: 100%;
+}
+
 .load-more-comments-button:hover {
     background: var(--accent);
     color: #222;

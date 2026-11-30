@@ -1,3 +1,32 @@
+function showCommentFormMessage(form, message) {
+    let messageElement = form.querySelector(".comment-form-message");
+
+    if (!messageElement) {
+        messageElement = document.createElement("p");
+        messageElement.className = "comment-form-message";
+        messageElement.setAttribute("role", "alert");
+        messageElement.setAttribute("aria-live", "assertive");
+        form.appendChild(messageElement);
+
+        form.addEventListener("input", () => {
+            messageElement.hidden = true;
+            messageElement.textContent = "";
+        });
+    }
+
+    messageElement.textContent = message;
+    messageElement.hidden = false;
+}
+
+function clearCommentFormMessage(form) {
+    const messageElement = form.querySelector(".comment-form-message");
+
+    if (messageElement) {
+        messageElement.hidden = true;
+        messageElement.textContent = "";
+    }
+}
+
 (() => {
     const imageModal = document.getElementById("image-modal");
     const modalImage = document.getElementById("modal-image");
@@ -183,13 +212,13 @@ document.querySelector(".post-detail-comment-form")
                 }
             });
 
-            if (!response.ok) throw new Error("Comment submission failed.");
-
             const data = await response.json();
 
-            if (!data.success) {
+            if (!response.ok || !data.success) {
                 throw new Error(data.message || "Could not post comment.");
             }
+
+            clearCommentFormMessage(form);
 
             commentsList.querySelector(".post-detail-no-comments")?.remove();
 
@@ -299,7 +328,10 @@ document.querySelector(".post-detail-comment-form")
 
         } catch (error) {
             console.error("Comment submission error:", error);
-            alert(error.message || "Something went wrong.");
+            showCommentFormMessage(
+                form,
+                error.message || "Could not post comment. Please try again."
+            );
         } finally {
             button.disabled = false;
         }
@@ -501,6 +533,7 @@ document.querySelector(
             data.saved ? "Remove from saved" : "Save post"
         );
         button.title = data.saved ? "Saved" : "Save";
+
     } catch (error) {
         console.error("Save error:", error);
     } finally {
@@ -1039,6 +1072,8 @@ document.addEventListener("submit", async (event) => {
             throw new Error(data.message || "Could not post reply.");
         }
 
+        clearCommentFormMessage(form);
+
         const postId = form.querySelector('[name="post_id"]').value;
         const csrfToken = form.querySelector('[name="csrf_token"]').value;
 
@@ -1099,12 +1134,14 @@ document.addEventListener("submit", async (event) => {
 
     } catch (error) {
         console.error("Reply submission error:", error);
-        alert(error.message || "Something went wrong.");
+        showCommentFormMessage(
+            form,
+            error.message || "Could not post reply. Please try again."
+        );
     } finally {
         button.disabled = false;
     }
 });
-
 
 document.addEventListener("click", (event) => {
     document.querySelectorAll(".post-owner-menu[open]").forEach(menu => {

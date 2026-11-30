@@ -262,18 +262,27 @@ try {
 
     error_log("Comment creation error: " . $e->getMessage());
 
+    $isRateLimit = $e instanceof CommentRateLimitException;
+
+    $errorMessage = $isRateLimit
+        ? $e->getMessage()
+        : (
+            $parentCommentId > 0
+                ? "Could not post your reply."
+                : "Could not post your comment."
+        );
+
     if ($isAjax) {
-        http_response_code(400);
+        http_response_code($isRateLimit ? 429 : 400);
         header("Content-Type: application/json");
 
         echo json_encode([
             "success" => false,
-            "message" => $parentCommentId > 0
-                ? "Could not post your reply."
-                : "Could not post your comment."
+            "message" => $errorMessage
         ]);
     } else {
-        header("Location: " . $returnUrl);
+        http_response_code($isRateLimit ? 429 : 400);
+        exit($errorMessage);
     }
 
     exit;
