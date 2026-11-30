@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . "/UploadQuota.php";
+
 class ImageValidationException extends RuntimeException {}
 
 class ImageConverter
@@ -61,9 +63,9 @@ class ImageConverter
         if (
             $width < 1 ||
             $height < 1 ||
-            $width > 6000 ||
-            $height > 6000 ||
-            ($width * $height) > 24000000
+            $width > UploadQuota::MAX_IMAGE_SIDE ||
+            $height > UploadQuota::MAX_IMAGE_SIDE ||
+            ($width * $height) > UploadQuota::MAX_IMAGE_PIXELS
         ) {
             throw new ImageValidationException("Image dimensions are too large.");
         }
