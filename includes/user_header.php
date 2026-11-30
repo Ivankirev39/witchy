@@ -75,10 +75,7 @@ $profileImageUrl = BASE_URL . ltrim($profileImage, "/");
 
     <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/style.css">
     <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/user_header.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/feed.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/profile.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/upload.css">
-    <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/post_not_found.css">
+    
 
     <?php if (!empty($pageCss)): ?>
         <link
@@ -89,6 +86,13 @@ $profileImageUrl = BASE_URL . ltrim($profileImage, "/");
 </head>
 
 <body>
+
+<script>
+    document.body.classList.toggle(
+        "dark-mode",
+        document.documentElement.classList.contains("dark-mode")
+    );
+</script>
 
 <div class="user-layout">
 

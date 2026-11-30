@@ -14,7 +14,11 @@
         document.documentElement.classList.add("feed-restoring");
     }
 
-    function restoreScroll() {
+    window.addEventListener("pagehide", () => {
+        sessionStorage.setItem(feedScrollKey, String(window.scrollY));
+    });
+
+    window.addEventListener("pageshow", () => {
         const position = sessionStorage.getItem(feedScrollKey);
 
         if (position === null) {
@@ -23,34 +27,16 @@
         }
 
         requestAnimationFrame(() => {
-            window.scrollTo({
-                top: Number(position),
-                left: 0,
-                behavior: "instant"
+            requestAnimationFrame(() => {
+                window.scrollTo({
+                    top: Number(position),
+                    left: 0,
+                    behavior: "instant"
+                });
+
+                sessionStorage.removeItem(feedScrollKey);
+                document.documentElement.classList.remove("feed-restoring");
             });
-
-            sessionStorage.removeItem(feedScrollKey);
-            document.documentElement.classList.remove("feed-restoring");
         });
-    }
-
-    window.addEventListener("pageshow", restoreScroll);
-
-    document.addEventListener("click", (event) => {
-        const postLink = event.target.closest('a[href*="post.php"]');
-
-        if (!postLink) return;
-
-        const targetUrl = new URL(postLink.href, window.location.href);
-
-        if (
-            targetUrl.origin !== window.location.origin ||
-            !targetUrl.pathname.endsWith("/post.php")
-        ) {
-            return;
-        }
-
-        sessionStorage.setItem(feedScrollKey, String(window.scrollY));
-        document.documentElement.classList.add("feed-restoring");
     });
 })();

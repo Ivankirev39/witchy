@@ -2,6 +2,7 @@
 require_once __DIR__ . "/includes/auth.php";
 
 $pageTitle = "Post Not Found | Witchy";
+$pageCss = "post_not_found.css";
 
 require_once __DIR__ . "/includes/user_header.php";
 ?>

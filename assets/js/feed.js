@@ -173,6 +173,209 @@ document.querySelectorAll(".save-form").forEach((form) => {
     });
 });
 
+
+function createFeedCommentElement(comment, postId, csrfToken) {
+    const currentUserId = Number(
+        document.querySelector(".feed-page")?.dataset.userId
+    );
+
+    const commentId = Number(comment.comment_id);
+    const userId = Number(comment.user_id);
+    const replyCount = Number(comment.reply_count || 0);
+    const likeCount = Number(comment.like_count || 0);
+    const userLiked = Boolean(Number(comment.user_liked || 0));
+
+    const wrapper = document.createElement("div");
+    wrapper.className = "comment";
+    wrapper.dataset.commentId = commentId;
+    wrapper.dataset.postId = postId;
+
+    const author = document.createElement("strong");
+    const authorLink = document.createElement("a");
+    authorLink.href = `profile.php?id=${encodeURIComponent(userId)}`;
+    authorLink.className = "comment-author-link";
+    authorLink.textContent = comment.username;
+    author.appendChild(authorLink);
+
+    const content = document.createElement("div");
+    content.className = "feed-comment-content";
+
+    if (comment.comment) {
+        const text = document.createElement("p");
+        text.textContent = comment.comment;
+        content.appendChild(text);
+    }
+
+    const mediaUrl = comment.media_url ||
+        (comment.media_file
+            ? `uploads/comments/${encodeURIComponent(comment.media_file)}`
+            : null);
+
+    if (mediaUrl) {
+        const imageLink = document.createElement("a");
+        imageLink.href = mediaUrl;
+        imageLink.className = "comment-media-link";
+        imageLink.target = "_blank";
+        imageLink.rel = "noopener noreferrer";
+        imageLink.setAttribute("aria-label", "Open comment image");
+
+        const image = document.createElement("img");
+        image.className = "comment-media";
+        image.src = mediaUrl;
+        image.alt = "Comment attachment";
+        image.loading = "lazy";
+
+        imageLink.appendChild(image);
+        content.appendChild(imageLink);
+    }
+
+    if (userId === currentUserId) {
+        const deleteForm = document.createElement("form");
+        deleteForm.action = "comment_delete.php";
+        deleteForm.method = "POST";
+        deleteForm.className = "delete-comment-form";
+
+        const fields = {
+            csrf_token: csrfToken,
+            comment_id: commentId,
+            post_id: postId,
+            return_to: "feed"
+        };
+
+        Object.entries(fields).forEach(([name, value]) => {
+            const input = document.createElement("input");
+            input.type = "hidden";
+            input.name = name;
+            input.value = value;
+            deleteForm.appendChild(input);
+        });
+
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "submit";
+        deleteButton.className = "delete-comment-button";
+        deleteButton.textContent = "Delete";
+
+        deleteForm.appendChild(deleteButton);
+        content.appendChild(deleteForm);
+    } else {
+        const reportButton = document.createElement("button");
+        reportButton.type = "button";
+        reportButton.className = "report-button";
+        reportButton.dataset.reportType = "comment";
+        reportButton.dataset.targetId = commentId;
+        reportButton.textContent = "Report";
+        content.appendChild(reportButton);
+    }
+
+    const date = document.createElement("small");
+    date.textContent = comment.created_at;
+
+    const actions = document.createElement("div");
+    actions.className = "comment-actions";
+
+    const likeForm = document.createElement("form");
+    likeForm.action = "comment_like.php";
+    likeForm.method = "POST";
+    likeForm.className = "comment-like-form";
+
+    const likeFields = {
+        csrf_token: csrfToken,
+        comment_id: commentId,
+        post_id: postId,
+        return_to: "feed"
+    };
+
+    Object.entries(likeFields).forEach(([name, value]) => {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = name;
+        input.value = value;
+        likeForm.appendChild(input);
+    });
+
+    const likeButton = document.createElement("button");
+    likeButton.type = "submit";
+    likeButton.className = `comment-like-button${userLiked ? " active" : ""}`;
+    likeButton.setAttribute(
+        "aria-label",
+        `${userLiked ? "Unlike" : "Like"} comment, ${likeCount}`
+    );
+
+    const heart = document.createElement("span");
+    heart.className = "comment-like-heart";
+    heart.textContent = userLiked ? "♥" : "♡";
+
+    const count = document.createElement("span");
+    count.className = "comment-like-count";
+    count.textContent = likeCount;
+
+    likeButton.append(heart, count);
+    likeForm.appendChild(likeButton);
+    actions.appendChild(likeForm);
+
+    const replyToggle = document.createElement("button");
+    replyToggle.type = "button";
+    replyToggle.className = "reply-toggle-button";
+    replyToggle.textContent = "Reply";
+    actions.appendChild(replyToggle);
+
+    const replyForm = document.createElement("form");
+    replyForm.action = "comment_post.php";
+    replyForm.method = "POST";
+    replyForm.className = "comment-reply-form";
+    replyForm.hidden = true;
+
+    const replyFields = {
+        post_id: postId,
+        parent_comment_id: commentId,
+        return_to: "feed",
+        csrf_token: csrfToken
+    };
+
+    Object.entries(replyFields).forEach(([name, value]) => {
+        const input = document.createElement("input");
+        input.type = "hidden";
+        input.name = name;
+        input.value = value;
+        replyForm.appendChild(input);
+    });
+
+    const replyInput = document.createElement("input");
+    replyInput.type = "text";
+    replyInput.name = "comment";
+    replyInput.maxLength = 500;
+    replyInput.placeholder = "Write a reply...";
+    replyInput.required = true;
+
+    const replyButton = document.createElement("button");
+    replyButton.type = "submit";
+    replyButton.textContent = "Reply";
+
+    replyForm.append(replyInput, replyButton);
+
+    const replies = document.createElement("div");
+    replies.className = "comment-replies";
+    replies.dataset.loaded = "0";
+    replies.dataset.offset = "0";
+    replies.hidden = true;
+
+    wrapper.append(author, content, date, actions, replyForm, replies);
+
+    if (replyCount > 0) {
+        const viewReplies = document.createElement("button");
+        viewReplies.type = "button";
+        viewReplies.className = "view-replies-button";
+        viewReplies.dataset.replyCount = replyCount;
+        viewReplies.textContent =
+            `View ${replyCount} ${replyCount === 1 ? "reply" : "replies"}`;
+
+        wrapper.appendChild(viewReplies);
+    }
+
+    return wrapper;
+}
+
+
 // COMMENT WITHOUT RELOAD
 document.querySelectorAll(".comment-form").forEach((form) => {
     form.addEventListener("submit", async (event) => {
@@ -214,70 +417,12 @@ document.querySelectorAll(".comment-form").forEach((form) => {
 
             clearCommentFormMessage(form);
 
-            const newComment = document.createElement("div");
-            newComment.className = "comment";
-
-            const username = document.createElement("strong");
-            username.textContent = data.username;
-
-            const content = document.createElement("div");
-            content.className = "feed-comment-content";
-
-            if (data.comment) {
-                const text = document.createElement("p");
-                text.textContent = data.comment;
-                content.appendChild(text);
-            }
-
-            if (data.media_url) {
-                const image = document.createElement("img");
-                image.className = "comment-media";
-                image.src = data.media_url;
-                image.alt = "Comment attachment";
-                image.loading = "lazy";
-                content.appendChild(image);
-            }
-
-            const deleteForm = document.createElement("form");
-            deleteForm.action = "comment_delete.php";
-            deleteForm.method = "POST";
-            deleteForm.className = "delete-comment-form";
-
-            const commentId = document.createElement("input");
-            commentId.type = "hidden";
-            commentId.name = "comment_id";
-            commentId.value = data.comment_id;
-
-            const postId = document.createElement("input");
-            postId.type = "hidden";
-            postId.name = "post_id";
-            postId.value = form.querySelector('input[name="post_id"]').value;
-
-            const returnTo = document.createElement("input");
-            returnTo.type = "hidden";
-            returnTo.name = "return_to";
-            returnTo.value = "feed";
-
-            const csrfToken = document.createElement("input");
-            csrfToken.type = "hidden";
-            csrfToken.name = "csrf_token";
-            csrfToken.value = form.querySelector('input[name="csrf_token"]').value;
-
-            const deleteButton = document.createElement("button");
-            deleteButton.type = "submit";
-            deleteButton.className = "delete-comment-button";
-            deleteButton.textContent = "Delete";
-
-            deleteForm.append(commentId, postId, returnTo, csrfToken, deleteButton);
-            content.appendChild(deleteForm);
-
-            const date = document.createElement("small");
-            date.textContent = data.created_at;
-
-            newComment.appendChild(username);
-            newComment.appendChild(content);
-            newComment.appendChild(date);
-
+            const newComment = createFeedCommentElement(
+                data,
+                form.querySelector('input[name="post_id"]').value,
+                form.querySelector('input[name="csrf_token"]').value
+            );
+            
             comments.appendChild(newComment);
             count.textContent = data.comment_count;
 
@@ -512,94 +657,16 @@ document.querySelectorAll(".post-card .load-more-comments-button").forEach(butto
             const data = await response.json();
 
             data.comments.forEach(comment => {
-                const wrapper = document.createElement("div");
-                wrapper.className = "comment";
-
-                const username = document.createElement("strong");
-                const authorLink = document.createElement("a");
-                authorLink.href = `profile.php?id=${comment.user_id}`;
-                authorLink.className = "comment-author-link";
-                authorLink.textContent = comment.username;
-                username.appendChild(authorLink);
-
-                const content = document.createElement("div");
-                content.className = "feed-comment-content";
-
-                if (comment.comment) {
-                    const text = document.createElement("p");
-                    text.textContent = comment.comment;
-                    content.appendChild(text);
-                }
-
-                if (comment.media_file) {
-                    const imageLink = document.createElement("a");
-                    const image = document.createElement("img");
-
-                    const imageUrl = `uploads/comments/${encodeURIComponent(comment.media_file)}`;
-
-                    imageLink.href = imageUrl;
-                    imageLink.className = "comment-media-link";
-                    imageLink.setAttribute("aria-label", "Open comment image");
-
-                    image.src = imageUrl;
-                    image.className = "comment-media";
-                    image.alt = "Comment attachment";
-                    image.loading = "lazy";
-
-                    imageLink.appendChild(image);
-                    content.appendChild(imageLink);
-                }
-
-                const currentUserId = Number(
-                    document.querySelector(".feed-page")?.dataset.userId
+                const csrfToken = post.querySelector(
+                    '.comment-form input[name="csrf_token"]'
+                ).value;
+            
+                const wrapper = createFeedCommentElement(
+                    comment,
+                    postId,
+                    csrfToken
                 );
-
-                if (Number(comment.user_id) === currentUserId) {
-                    const form = document.createElement("form");
-                    form.action = "comment_delete.php";
-                    form.method = "POST";
-                    form.className = "delete-comment-form";
-
-                    const fields = {
-                        comment_id: comment.comment_id,
-                        post_id: postId,
-                        return_to: "feed",
-                        csrf_token: post.querySelector(
-                            '.comment-form input[name="csrf_token"]'
-                        ).value
-                    };
-
-                    Object.entries(fields).forEach(([name, value]) => {
-                        const input = document.createElement("input");
-                        input.type = "hidden";
-                        input.name = name;
-                        input.value = value;
-                        form.appendChild(input);
-                    });
-
-                    const deleteButton = document.createElement("button");
-                    deleteButton.type = "submit";
-                    deleteButton.className = "delete-comment-button";
-                    deleteButton.textContent = "Delete";
-
-                    form.appendChild(deleteButton);
-                    content.appendChild(form);
-                }
-
-                if (Number(comment.user_id) !== currentUserId) {
-                    const reportButton = document.createElement("button");
-                    reportButton.type = "button";
-                    reportButton.className = "report-button";
-                    reportButton.textContent = "Report";
-                    reportButton.dataset.reportType = "comment";
-                    reportButton.dataset.targetId = comment.comment_id;
-                    content.appendChild(reportButton);
-                }
-
-                const date = document.createElement("small");
-                date.textContent = comment.created_at;
-
-                wrapper.append(username, content, date);
+            
                 commentsList.appendChild(wrapper);
             });
 
