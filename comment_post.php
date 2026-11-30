@@ -8,6 +8,8 @@ require_once __DIR__ . "/includes/csrf.php";
 require_once __DIR__ . "/models/Post.php";
 require_once __DIR__ . "/models/KeywordFilter.php";
 require_once __DIR__ . "/models/ImageConverter.php";
+require_once __DIR__ . "/models/UploadQuota.php";
+
 
 // Only allow POST requests.
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
@@ -117,8 +119,7 @@ $keywordFilter = new KeywordFilter();
 if (
     $commentText !== "" &&
     $keywordFilter->containsBlockedContent($commentText)
-)
-{
+) {
     $errorMessage = "Your comment contains inappropriate language. Please edit it and try again.";
 
     if ($isAjax) {
@@ -156,7 +157,7 @@ if ($hasMedia) {
     if ($file["error"] !== UPLOAD_ERR_OK) {
         $error = "Image upload failed.";
     } elseif (
-        $file["size"] > 5 * 1024 * 1024 ||
+        $file["size"] > UploadQuota::MAX_COMMENT_IMAGE_SIZE ||
         $file["size"] <= 0
     ) {
         $error = "Image must be between 1 byte and 5 MB.";
@@ -180,9 +181,9 @@ if ($hasMedia) {
             if (
                 $width < 1 ||
                 $height < 1 ||
-                $width > 6000 ||
-                $height > 6000 ||
-                $width * $height > 24000000
+                $width > UploadQuota::MAX_IMAGE_SIDE ||
+                $height > UploadQuota::MAX_IMAGE_SIDE ||
+                $width * $height > UploadQuota::MAX_IMAGE_PIXELS
             ) {
                 $error = "Image dimensions are too large. Maximum 6000px per side and 24 megapixels.";
             }
@@ -214,14 +215,13 @@ if ($hasMedia) {
 
             $mediaFile = $converted["file"];
             $mediaType = $mediaFormats[$converted["format"]];
-
         } catch (Throwable $e) {
             error_log("Comment image conversion failed: " . $e->getMessage());
 
             if (
                 $e instanceof ImageValidationException &&
                 $e->getMessage() ===
-                    "Image requires too much memory to process. Try uploading a smaller image."
+                "Image requires too much memory to process. Try uploading a smaller image."
             ) {
                 $error = "This image requires too much memory to process. Please try a smaller image.";
             } else {
@@ -251,11 +251,11 @@ if ($hasMedia) {
 
 try {
     // Connect to database.
-        $connector = new \DataAccess\DB\DBConnector();
-        $pdo = $connector->connectToDB();
+    $connector = new \DataAccess\DB\DBConnector();
+    $pdo = $connector->connectToDB();
 
-        $commentModel = new Comment($pdo);
-        $postModel = new Post($pdo);
+    $commentModel = new Comment($pdo);
+    $postModel = new Post($pdo);
 
     if ($parentCommentId > 0) {
 
@@ -276,7 +276,6 @@ try {
             $mediaType
         );
     }
-
 } catch (Throwable $e) {
     if ($mediaFile !== null) {
         @unlink(__DIR__ . "/uploads/comments/" . $mediaFile);
@@ -290,8 +289,8 @@ try {
         ? $e->getMessage()
         : (
             $parentCommentId > 0
-                ? "Could not post your reply."
-                : "Could not post your comment."
+            ? "Could not post your reply."
+            : "Could not post your comment."
         );
 
     if ($isAjax) {
