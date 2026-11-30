@@ -1,5 +1,9 @@
 <?php
 
+class PostRateLimitException extends RuntimeException
+{
+}
+
 class Post
 {
     private PDO $db;
@@ -24,128 +28,195 @@ class Post
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
- public function createPostWithMedia(
-    int $userId,
-    string $title,
-    string $description,
-    string $topic,
-    string $sources,
-    array $mediaRecords
-): int {
-    $this->db->beginTransaction();
+    
+    public function createPostWithMedia(
+        int $userId,
+        string $title,
+        string $description,
+        string $topic,
+        string $sources,
+        array $mediaRecords
+    ): int {
+        $this->db->beginTransaction();
 
-    try {
-        // Lock the user's row to prevent simultaneous uploads from bypassing quotas.
-        $lockStmt = $this->db->prepare("
-            SELECT user_id
-            FROM users
-            WHERE user_id = ?
-            FOR UPDATE
-        ");
+        try {
+            $lockStmt = $this->db->prepare("
+                SELECT user_id
+                FROM users
+                WHERE user_id = ?
+                FOR UPDATE
+            ");
 
-        $lockStmt->execute([$userId]);
+            $lockStmt->execute([$userId]);
 
-        // Check the user's upload history from the last 24 hours.
-        $dailyStmt = $this->db->prepare("
-            SELECT COALESCE(SUM(file_size), 0)
-            FROM upload_history
-            WHERE user_id = ?
-            AND uploaded_at >= NOW() - INTERVAL 24 HOUR
-        ");
+            // Check the user's post creation limits over the last 24 hours.
+            $postLimitStmt = $this->db->prepare("
+                SELECT
+                    COALESCE(
+                        SUM(created_at >= NOW() - INTERVAL 1 MINUTE),
+                        0
+                    ) AS recent_posts,
+                    COALESCE(
+                        SUM(created_at >= NOW() - INTERVAL 1 HOUR),
+                        0
+                    ) AS hourly_posts,
+                    COUNT(*) AS daily_posts
+                FROM post
+                WHERE user_id = ?
+                AND created_at >= NOW() - INTERVAL 24 HOUR
+            ");
 
-        $dailyStmt->execute([$userId]);
-        $dailyUsage = (int) $dailyStmt->fetchColumn();
+            $postLimitStmt->execute([$userId]);
+            $postCounts = $postLimitStmt->fetch(PDO::FETCH_ASSOC);
 
-        // Check the user's total stored post media.
-        $storageStmt = $this->db->prepare("
-            SELECT COALESCE(SUM(pm.file_size), 0)
-            FROM post_media pm
-            INNER JOIN post p ON p.post_id = pm.post_id
-            WHERE p.user_id = ?
-        ");
+            if ((int) $postCounts["recent_posts"] >= 1) {
+                throw new PostRateLimitException(
+                    "Please wait a minute before publishing another post."
+                );
+            }
 
-        $storageStmt->execute([$userId]);
-        $storageUsage = (int) $storageStmt->fetchColumn();
+            if ((int) $postCounts["hourly_posts"] >= 5) {
+                throw new PostRateLimitException(
+                    "You've reached the limit of 5 posts per hour. Please try again later."
+                );
+            }
 
-        // Calculate the size of the new upload.
-        $newUploadSize = array_sum(
-            array_column($mediaRecords, "file_size")
-        );
+            if ((int) $postCounts["daily_posts"] >= 15) {
+                throw new PostRateLimitException(
+                    "You've reached the limit of 15 posts in 24 hours. Please try again later."
+                );
+            }
 
-        // Enforce the upload limits.
-        if ($dailyUsage + $newUploadSize > 100 * 1024 * 1024) {
-            throw new RuntimeException("Daily upload limit exceeded.");
-        }
+            // Prevent identical posts from being published repeatedly.
+            $duplicateStmt = $this->db->prepare("
+                SELECT post_id
+                FROM post
+                WHERE user_id = ?
+                AND title = ?
+                AND description = ?
+                AND topic = ?
+                AND sources = ?
+                AND created_at >= NOW() - INTERVAL 24 HOUR
+                LIMIT 1
+            ");
 
-        if ($storageUsage + $newUploadSize > 500 * 1024 * 1024) {
-            throw new RuntimeException("Total storage limit exceeded.");
-        }
+            $duplicateStmt->execute([
+                $userId,
+                $title,
+                $description,
+                $topic,
+                $sources
+            ]);
 
-        // Create the post.
-        $stmt = $this->db->prepare("
-            INSERT INTO post (user_id, title, description, topic, sources)
-            VALUES (?, ?, ?, ?, ?)
-        ");
+            if ($duplicateStmt->fetchColumn() !== false) {
+                throw new PostRateLimitException(
+                    "You've already published an identical post within the last 24 hours. Please try again later."
+                );
+            }
 
-        $stmt->execute([
-            $userId,
-            $title,
-            $description,
-            $topic,
-            $sources
-        ]);
+            // Check the user's upload history from the last 24 hours.
+            $dailyStmt = $this->db->prepare("
+                SELECT COALESCE(SUM(file_size), 0)
+                FROM upload_history
+                WHERE user_id = ?
+                AND uploaded_at >= NOW() - INTERVAL 24 HOUR
+            ");
 
-        $postId = (int) $this->db->lastInsertId();
+            $dailyStmt->execute([$userId]);
+            $dailyUsage = (int) $dailyStmt->fetchColumn();
 
-        // Insert the post's media.
-        if ($mediaRecords !== []) {
-            $mediaStmt = $this->db->prepare("
-                INSERT INTO post_media (
-                    post_id,
-                    file,
-                    media_type,
-                    sort_order,
-                    file_size
-                )
+            // Check the user's total stored post media.
+            $storageStmt = $this->db->prepare("
+                SELECT COALESCE(SUM(pm.file_size), 0)
+                FROM post_media pm
+                INNER JOIN post p ON p.post_id = pm.post_id
+                WHERE p.user_id = ?
+            ");
+
+            $storageStmt->execute([$userId]);
+            $storageUsage = (int) $storageStmt->fetchColumn();
+
+            // Calculate the size of the new upload.
+            $newUploadSize = array_sum(
+                array_column($mediaRecords, "file_size")
+            );
+
+            // Enforce the upload limits.
+            if ($dailyUsage + $newUploadSize > 100 * 1024 * 1024) {
+                throw new RuntimeException("Daily upload limit exceeded.");
+            }
+
+            if ($storageUsage + $newUploadSize > 500 * 1024 * 1024) {
+                throw new RuntimeException("Total storage limit exceeded.");
+            }
+
+            // Create the post.
+            $stmt = $this->db->prepare("
+                INSERT INTO post (user_id, title, description, topic, sources)
                 VALUES (?, ?, ?, ?, ?)
             ");
 
-            foreach ($mediaRecords as $index => $media) {
-                $mediaStmt->execute([
-                    $postId,
-                    $media["file"],
-                    $media["media_type"],
-                    $index + 1,
+            $stmt->execute([
+                $userId,
+                $title,
+                $description,
+                $topic,
+                $sources
+            ]);
+
+            $postId = (int) $this->db->lastInsertId();
+
+            // Insert the post's media.
+            if ($mediaRecords !== []) {
+                $mediaStmt = $this->db->prepare("
+                    INSERT INTO post_media (
+                        post_id,
+                        file,
+                        media_type,
+                        sort_order,
+                        file_size
+                    )
+                    VALUES (?, ?, ?, ?, ?)
+                ");
+
+                foreach ($mediaRecords as $index => $media) {
+                    $mediaStmt->execute([
+                        $postId,
+                        $media["file"],
+                        $media["media_type"],
+                        $index + 1,
+                        $media["file_size"]
+                    ]);
+                }
+            }
+
+            // Record uploads so deleting a post does not restore daily allowance.
+            $historyStmt = $this->db->prepare("
+                INSERT INTO upload_history (user_id, file_size)
+                VALUES (?, ?)
+            ");
+
+            foreach ($mediaRecords as $media) {
+                $historyStmt->execute([
+                    $userId,
                     $media["file_size"]
                 ]);
             }
+
+            $this->db->commit();
+
+            return $postId;
+
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $e;
         }
-
-        // Record uploads so deleting a post does not restore daily allowance.
-        $historyStmt = $this->db->prepare("
-            INSERT INTO upload_history (user_id, file_size)
-            VALUES (?, ?)
-        ");
-
-        foreach ($mediaRecords as $media) {
-            $historyStmt->execute([
-                $userId,
-                $media["file_size"]
-            ]);
-        }
-
-        $this->db->commit();
-
-        return $postId;
-
-    } catch (Throwable $e) {
-        if ($this->db->inTransaction()) {
-            $this->db->rollBack();
-        }
-
-        throw $e;
     }
-}
+
+
     public function getPostById(int $postId, int $viewerId): ?array
     {
         $stmt = $this->db->prepare("
@@ -286,7 +357,7 @@ class Post
         array $removeMediaIds
     ): ?array {
         $this->db->beginTransaction();
-    
+
         try {
             $lockStmt = $this->db->prepare("
                 SELECT user_id
@@ -294,80 +365,80 @@ class Post
                 WHERE user_id = ?
                 FOR UPDATE
             ");
-    
+
             $lockStmt->execute([$userId]);
-    
+
             $postStmt = $this->db->prepare("
                 SELECT post_id
                 FROM post
                 WHERE post_id = ? AND user_id = ?
                 FOR UPDATE
             ");
-    
+
             $postStmt->execute([$postId, $userId]);
-    
+
             if ($postStmt->fetchColumn() === false) {
                 $this->db->rollBack();
                 return null;
             }
-    
+
             $mediaStmt = $this->db->prepare("
                 SELECT media_id, file, file_size
                 FROM post_media
                 WHERE post_id = ?
                 FOR UPDATE
             ");
-    
+
             $mediaStmt->execute([$postId]);
             $existingMedia = $mediaStmt->fetchAll(PDO::FETCH_ASSOC);
-    
+
             $existingMediaById = [];
-    
+
             foreach ($existingMedia as $media) {
                 $existingMediaById[(int) $media["media_id"]] = $media;
             }
-    
+
             $removeMediaIds = array_values(array_unique(array_map(
                 "intval",
                 $removeMediaIds
             )));
-    
+
             $removedFiles = [];
             $removedSize = 0;
-    
+
             foreach ($removeMediaIds as $mediaId) {
                 if (!isset($existingMediaById[$mediaId])) {
                     throw new RuntimeException("Invalid media selection.");
                 }
-    
+
                 $removedFiles[] = $existingMediaById[$mediaId]["file"];
                 $removedSize += (int) $existingMediaById[$mediaId]["file_size"];
             }
-    
+
             $remainingMedia = [];
-    
+
             foreach ($existingMedia as $media) {
                 if (!in_array((int) $media["media_id"], $removeMediaIds, true)) {
                     $remainingMedia[] = $media;
                 }
             }
-    
+
             if (count($remainingMedia) + count($mediaRecords) > 5) {
                 throw new RuntimeException("Post media limit exceeded.");
             }
-    
+
             $newUploadSize = array_sum(
                 array_column($mediaRecords, "file_size")
             );
-    
+
             $remainingSize = array_sum(
                 array_column($remainingMedia, "file_size")
             );
-    
+
             if ($remainingSize + $newUploadSize > 35 * 1024 * 1024) {
                 throw new RuntimeException("Post media size limit exceeded.");
             }
-    
+
             if ($mediaRecords !== []) {
                 $dailyStmt = $this->db->prepare("
                     SELECT COALESCE(SUM(file_size), 0)
@@ -375,24 +446,24 @@ class Post
                     WHERE user_id = ?
                     AND uploaded_at >= NOW() - INTERVAL 24 HOUR
                 ");
-    
+
                 $dailyStmt->execute([$userId]);
                 $dailyUsage = (int) $dailyStmt->fetchColumn();
-    
+
                 $storageStmt = $this->db->prepare("
                     SELECT COALESCE(SUM(pm.file_size), 0)
                     FROM post_media pm
                     INNER JOIN post p ON p.post_id = pm.post_id
                     WHERE p.user_id = ?
                 ");
-    
+
                 $storageStmt->execute([$userId]);
                 $storageUsage = (int) $storageStmt->fetchColumn();
-    
+
                 if ($dailyUsage + $newUploadSize > 100 * 1024 * 1024) {
                     throw new RuntimeException("Daily upload limit exceeded.");
                 }
-    
+
                 if (
                     $storageUsage - $removedSize + $newUploadSize >
                     500 * 1024 * 1024
@@ -400,7 +471,7 @@ class Post
                     throw new RuntimeException("Total storage limit exceeded.");
                 }
             }
-    
+
             $updateStmt = $this->db->prepare("
                 UPDATE post
                 SET title = ?,
@@ -409,7 +480,7 @@ class Post
                     sources = ?
                 WHERE post_id = ? AND user_id = ?
             ");
-    
+
             $updateStmt->execute([
                 $title,
                 $description,
@@ -418,40 +489,40 @@ class Post
                 $postId,
                 $userId
             ]);
-    
+
             if ($removeMediaIds !== []) {
                 $placeholders = implode(
                     ",",
                     array_fill(0, count($removeMediaIds), "?")
                 );
-    
+
                 $deleteStmt = $this->db->prepare("
                     DELETE FROM post_media
                     WHERE post_id = ?
                     AND media_id IN ($placeholders)
                 ");
-    
+
                 $deleteStmt->execute(array_merge([$postId], $removeMediaIds));
             }
-    
+
             $sortOrder = 1;
-    
+
             $sortStmt = $this->db->prepare("
                 UPDATE post_media
                 SET sort_order = ?
                 WHERE media_id = ? AND post_id = ?
             ");
-    
+
             foreach ($remainingMedia as $media) {
                 $sortStmt->execute([
                     $sortOrder,
                     $media["media_id"],
                     $postId
                 ]);
-    
+
                 $sortOrder++;
             }
-    
+
             if ($mediaRecords !== []) {
                 $insertStmt = $this->db->prepare("
                     INSERT INTO post_media (
@@ -463,12 +534,12 @@ class Post
                     )
                     VALUES (?, ?, ?, ?, ?)
                 ");
-    
+
                 $historyStmt = $this->db->prepare("
                     INSERT INTO upload_history (user_id, file_size)
                     VALUES (?, ?)
                 ");
-    
+
                 foreach ($mediaRecords as $media) {
                     $insertStmt->execute([
                         $postId,
@@ -477,25 +548,25 @@ class Post
                         $sortOrder,
                         $media["file_size"]
                     ]);
-    
+
                     $historyStmt->execute([
                         $userId,
                         $media["file_size"]
                     ]);
-    
+
                     $sortOrder++;
                 }
             }
-    
+
             $this->db->commit();
-    
+
             return $removedFiles;
-    
+
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
             }
-    
+
             throw $e;
         }
     }

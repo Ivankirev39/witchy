@@ -247,7 +247,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             ];
         }
 
-
         // Create the directory before converting images or moving videos.
         if ($validatedMedia !== [] && !is_dir($uploadDirectory)) {
             if (!mkdir($uploadDirectory, 0755, true) && !is_dir($uploadDirectory)) {
@@ -331,6 +330,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         if ($e instanceof UploadFormValidationException) {
             $errorMessage = $e->getMessage();
         } elseif ($e instanceof ImageValidationException) {
+            $errorMessage = $e->getMessage();
+        } elseif ($e instanceof PostRateLimitException) {
             $errorMessage = $e->getMessage();
         } else {
             error_log("Post creation failed: " . $e->getMessage());
