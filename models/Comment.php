@@ -1,5 +1,9 @@
 <?php
 
+class CommentRateLimitException extends RuntimeException
+{
+}
+
 class Comment
 {
     private PDO $db;
@@ -7,6 +11,79 @@ class Comment
     public function __construct(PDO $db)
     {
         $this->db = $db;
+    }
+
+    private function enforceCreationRateLimit(
+        int $userId,
+        string $comment
+    ): void {
+        $stmt = $this->db->prepare("
+            SELECT user_id
+            FROM users
+            WHERE user_id = ?
+            FOR UPDATE
+        ");
+
+        $stmt->execute([$userId]);
+
+        if (!$stmt->fetchColumn()) {
+            throw new RuntimeException("User not found.");
+        }
+
+        if (trim($comment) !== "") {
+            $stmt = $this->db->prepare("
+                SELECT comment_id
+                FROM comment
+                WHERE user_id = ?
+                  AND comment = ?
+                  AND created_at >= NOW() - INTERVAL 10 MINUTE
+                LIMIT 1
+            ");
+
+            $stmt->execute([$userId, $comment]);
+
+            if ($stmt->fetchColumn()) {
+                throw new CommentRateLimitException(
+                    "You have already posted this comment recently. Please try different text."
+                );
+            }
+        }
+
+        $stmt = $this->db->prepare("
+            SELECT
+                COUNT(*) AS daily_count,
+                COALESCE(SUM(
+                    created_at >= NOW() - INTERVAL 10 MINUTE
+                ), 0) AS ten_minute_count,
+                COALESCE(SUM(
+                    created_at >= NOW() - INTERVAL 10 SECOND
+                ), 0) AS ten_second_count
+            FROM comment
+            WHERE user_id = ?
+              AND created_at >= NOW() - INTERVAL 24 HOUR
+        ");
+
+        $stmt->execute([$userId]);
+
+        $counts = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ((int) $counts["ten_second_count"] > 0) {
+            throw new CommentRateLimitException(
+                "Please wait 10 seconds before posting another comment or reply."
+            );
+        }
+
+        if ((int) $counts["ten_minute_count"] >= 10) {
+            throw new CommentRateLimitException(
+                "You have reached the limit of 10 comments or replies per 10 minutes. Please try again later."
+            );
+        }
+
+        if ((int) $counts["daily_count"] >= 50) {
+            throw new CommentRateLimitException(
+                "You have reached the daily limit of 50 comments or replies. Please try again tomorrow."
+            );
+        }
     }
 
     public function getCommentsByPostId(
@@ -35,15 +112,15 @@ class Comment
             ORDER BY v.created_at ASC, v.comment_id ASC
             LIMIT ? OFFSET ?
         ";
-    
+
         $stmt = $this->db->prepare($sql);
-    
+
         $stmt->bindValue(1, $postId, PDO::PARAM_INT);
         $stmt->bindValue(2, $limit, PDO::PARAM_INT);
         $stmt->bindValue(3, $offset, PDO::PARAM_INT);
-    
+
         $stmt->execute();
-    
+
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
@@ -70,17 +147,17 @@ class Comment
             array_map("intval", $postIds),
             static fn(int $postId): bool => $postId > 0
         ));
-    
+
         if ($postIds === []) {
             return [];
         }
-    
+
         $perPost = max(1, min($perPost, 50));
         $placeholders = implode(
             ",",
             array_fill(0, count($postIds), "?")
         );
-    
+
         $sql = "
             SELECT
                 comment_id,
@@ -138,18 +215,17 @@ class Comment
             WHERE comment_rank <= ?
             ORDER BY post_id ASC, created_at ASC, comment_id ASC
         ";
-    
+
         $stmt = $this->db->prepare($sql);
         $stmt->execute([$userId, ...$postIds, $perPost]);
-    
+
         $commentsByPost = [];
-    
+
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $comment) {
             $commentsByPost[(int) $comment["post_id"]][] = $comment;
         }
-    
+
         return $commentsByPost;
-    
     }
 
     public function createComment(
@@ -159,28 +235,43 @@ class Comment
         ?string $mediaFile = null,
         ?string $mediaType = null
     ): int {
-        $sql = "
-            INSERT INTO comment (
-                user_id,
-                post_id,
-                comment,
-                media_file,
-                media_type
-            )
-            VALUES (?, ?, ?, ?, ?)
-        ";
+        $this->db->beginTransaction();
 
-        $stmt = $this->db->prepare($sql);
+        try {
+            $this->enforceCreationRateLimit($userId, $comment);
 
-        $stmt->execute([
-            $userId,
-            $postId,
-            $comment,
-            $mediaFile,
-            $mediaType
-        ]);
+            $stmt = $this->db->prepare("
+                INSERT INTO comment (
+                    user_id,
+                    post_id,
+                    comment,
+                    media_file,
+                    media_type
+                )
+                VALUES (?, ?, ?, ?, ?)
+            ");
 
-        return (int) $this->db->lastInsertId();
+            $stmt->execute([
+                $userId,
+                $postId,
+                $comment,
+                $mediaFile,
+                $mediaType
+            ]);
+
+            $commentId = (int) $this->db->lastInsertId();
+
+            $this->db->commit();
+
+            return $commentId;
+
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $e;
+        }
     }
 
     public function toggleCommentLike(
@@ -190,7 +281,6 @@ class Comment
         $this->db->beginTransaction();
 
         try {
-            // Check that the comment exists and is not deleted.
             $stmt = $this->db->prepare("
                 SELECT comment_id
                 FROM comment
@@ -205,7 +295,6 @@ class Comment
                 throw new RuntimeException("Comment not found.");
             }
 
-            // Check whether the user already liked the comment.
             $stmt = $this->db->prepare("
                 SELECT user_id
                 FROM comment_like
@@ -219,7 +308,6 @@ class Comment
             $alreadyLiked = (bool) $stmt->fetchColumn();
 
             if ($alreadyLiked) {
-                // Remove existing like.
                 $stmt = $this->db->prepare("
                     DELETE FROM comment_like
                     WHERE comment_id = ?
@@ -230,7 +318,6 @@ class Comment
 
                 $liked = false;
             } else {
-                // Create new like.
                 $stmt = $this->db->prepare("
                     INSERT INTO comment_like (
                         user_id,
@@ -306,44 +393,61 @@ class Comment
         int $userId,
         string $comment
     ): int {
-        $stmt = $this->db->prepare("
-            SELECT comment_id
-            FROM comment
-            WHERE comment_id = ?
-              AND post_id = ?
-              AND parent_comment_id IS NULL
-              AND deleted_at IS NULL
-        ");
+        $this->db->beginTransaction();
 
-        $stmt->execute([
-            $parentCommentId,
-            $postId
-        ]);
+        try {
+            $this->enforceCreationRateLimit($userId, $comment);
 
-        if (!$stmt->fetchColumn()) {
-            throw new RuntimeException(
-                "The comment you are replying to is unavailable."
-            );
+            $stmt = $this->db->prepare("
+                SELECT comment_id
+                FROM comment
+                WHERE comment_id = ?
+                  AND post_id = ?
+                  AND parent_comment_id IS NULL
+                  AND deleted_at IS NULL
+            ");
+
+            $stmt->execute([
+                $parentCommentId,
+                $postId
+            ]);
+
+            if (!$stmt->fetchColumn()) {
+                throw new RuntimeException(
+                    "The comment you are replying to is unavailable."
+                );
+            }
+
+            $stmt = $this->db->prepare("
+                INSERT INTO comment (
+                    user_id,
+                    post_id,
+                    parent_comment_id,
+                    comment
+                )
+                VALUES (?, ?, ?, ?)
+            ");
+
+            $stmt->execute([
+                $userId,
+                $postId,
+                $parentCommentId,
+                $comment
+            ]);
+
+            $commentId = (int) $this->db->lastInsertId();
+
+            $this->db->commit();
+
+            return $commentId;
+
+        } catch (Throwable $e) {
+            if ($this->db->inTransaction()) {
+                $this->db->rollBack();
+            }
+
+            throw $e;
         }
-
-        $stmt = $this->db->prepare("
-            INSERT INTO comment (
-                user_id,
-                post_id,
-                parent_comment_id,
-                comment
-            )
-            VALUES (?, ?, ?, ?)
-        ");
-
-        $stmt->execute([
-            $userId,
-            $postId,
-            $parentCommentId,
-            $comment
-        ]);
-
-        return (int) $this->db->lastInsertId();
     }
 
     public function getRepliesByCommentId(
@@ -381,7 +485,7 @@ class Comment
             SELECT COUNT(*)
             FROM comment
             WHERE parent_comment_id = ?
-            AND deleted_at IS NULL
+              AND deleted_at IS NULL
         ");
 
         $stmt->execute([$parentCommentId]);
@@ -413,7 +517,7 @@ class Comment
             INNER JOIN users u
                 ON u.user_id = c.user_id
             WHERE c.parent_comment_id = ?
-            AND c.deleted_at IS NULL
+              AND c.deleted_at IS NULL
             ORDER BY c.created_at ASC, c.comment_id ASC
             LIMIT ? OFFSET ?
         ";
@@ -473,7 +577,6 @@ class Comment
 
         return $user ?: null;
     }
-
 
     public function deleteComment(
         int $commentId,
