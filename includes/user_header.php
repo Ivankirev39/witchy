@@ -75,7 +75,6 @@ $profileImageUrl = BASE_URL . ltrim($profileImage, "/");
 
     <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/style.css">
     <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/user_header.css">
-    
 
     <?php if (!empty($pageCss)): ?>
         <link

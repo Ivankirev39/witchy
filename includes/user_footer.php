@@ -76,5 +76,7 @@ themeToggles.forEach(function (toggle) {
 });
 </script>
 
+<script src="<?= BASE_URL ?>assets/js/user_header.js"></script>
+
 </body>
 </html>
