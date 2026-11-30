@@ -20,11 +20,12 @@ $postModel = new Post($pdo);
 $pageTitle = "Create a post | Witchy";
 $pageCss = "upload.css";
 
-// Named limits make the validation easier to understand and maintain.
-$maxMediaFiles = 5;
-$maxTotalMediaSize = 35 * 1024 * 1024; // 35 MB, in bytes
-$maxImageSide = 6000;                 // Pixels
-$maxImagePixels = 24_000_000;        // 24 megapixels
+// Use the shared upload limits defined in UploadQuota.
+$maxMediaFiles = UploadQuota::MAX_POST_MEDIA_FILES; // Maximum number of media files allowed per post.
+$maxTotalMediaSize = UploadQuota::MAX_POST_MEDIA_SIZE; // Maximum combined file size for all media in one post.
+$maxImageSide = UploadQuota::MAX_IMAGE_SIDE; // Maximum allowed width or height for uploaded images.
+$maxImagePixels = UploadQuota::MAX_IMAGE_PIXELS; // Maximum allowed number of pixels in an uploaded image.
+
 
 $allowedTopics = [
     "spells",
