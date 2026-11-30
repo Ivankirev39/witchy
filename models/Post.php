@@ -1,8 +1,7 @@
 <?php
+require_once __DIR__ . "/UploadQuota.php";
 
-class PostRateLimitException extends RuntimeException
-{
-}
+class PostRateLimitException extends RuntimeException {}
 
 class Post
 {
@@ -28,7 +27,7 @@ class Post
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    
+
     public function createPostWithMedia(
         int $userId,
         string $title,
@@ -142,11 +141,12 @@ class Post
             );
 
             // Enforce the upload limits.
-            if ($dailyUsage + $newUploadSize > 100 * 1024 * 1024) {
+            if ($dailyUsage + $newUploadSize > UploadQuota::MAX_DAILY_UPLOAD) {
                 throw new RuntimeException("Daily upload limit exceeded.");
             }
 
-            if ($storageUsage + $newUploadSize > 500 * 1024 * 1024) {
+            // Enforce the total storage limit.
+            if ($storageUsage + $newUploadSize > UploadQuota::MAX_TOTAL_STORAGE) {
                 throw new RuntimeException("Total storage limit exceeded.");
             }
 
@@ -206,7 +206,6 @@ class Post
             $this->db->commit();
 
             return $postId;
-
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
@@ -336,7 +335,6 @@ class Post
             $this->db->commit();
 
             return true;
-
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
@@ -423,7 +421,11 @@ class Post
                 }
             }
 
-            if (count($remainingMedia) + count($mediaRecords) > 5) {
+            // Enforce the maximum number of media files per post.
+            if (
+                count($remainingMedia) + count($mediaRecords) >
+                UploadQuota::MAX_POST_MEDIA_FILES
+            ) {
                 throw new RuntimeException("Post media limit exceeded.");
             }
 
@@ -435,7 +437,10 @@ class Post
                 array_column($remainingMedia, "file_size")
             );
 
-            if ($remainingSize + $newUploadSize > 35 * 1024 * 1024) {
+            if (
+                $remainingSize + $newUploadSize >
+                UploadQuota::MAX_POST_MEDIA_SIZE
+            ) {
                 throw new RuntimeException("Post media size limit exceeded.");
             }
 
@@ -460,13 +465,15 @@ class Post
                 $storageStmt->execute([$userId]);
                 $storageUsage = (int) $storageStmt->fetchColumn();
 
-                if ($dailyUsage + $newUploadSize > 100 * 1024 * 1024) {
+                // Enforce the daily upload limit.
+                if ($dailyUsage + $newUploadSize > UploadQuota::MAX_DAILY_UPLOAD) {
                     throw new RuntimeException("Daily upload limit exceeded.");
                 }
 
+                // Enforce the total storage limit, accounting for removed media.
                 if (
                     $storageUsage - $removedSize + $newUploadSize >
-                    500 * 1024 * 1024
+                    UploadQuota::MAX_TOTAL_STORAGE
                 ) {
                     throw new RuntimeException("Total storage limit exceeded.");
                 }
@@ -561,7 +568,6 @@ class Post
             $this->db->commit();
 
             return $removedFiles;
-
         } catch (Throwable $e) {
             if ($this->db->inTransaction()) {
                 $this->db->rollBack();
