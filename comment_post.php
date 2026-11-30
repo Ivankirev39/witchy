@@ -7,6 +7,7 @@ require_once __DIR__ . "/includes/notifications.php";
 require_once __DIR__ . "/includes/csrf.php";
 require_once __DIR__ . "/models/Post.php";
 require_once __DIR__ . "/models/KeywordFilter.php";
+require_once __DIR__ . "/models/ImageConverter.php";
 
 // Only allow POST requests.
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
@@ -116,7 +117,7 @@ $keywordFilter = new KeywordFilter();
 if (
     $commentText !== "" &&
     $keywordFilter->containsBlockedContent($commentText)
-) 
+)
 {
     $errorMessage = "Your comment contains inappropriate language. Please edit it and try again.";
 
@@ -191,22 +192,40 @@ if ($hasMedia) {
     if ($error === null) {
         $directory = __DIR__ . "/uploads/comments/";
 
-        if (
-            !is_dir($directory) &&
-            !mkdir($directory, 0755, true)
-        ) {
-            $error = "Could not create upload directory.";
-        } else {
-            $mediaType = $mime;
+        try {
+            $converter = new ImageConverter();
 
-            $mediaFile = bin2hex(random_bytes(16))
-                . "." . $allowedTypes[$mime];
-
-            if (!move_uploaded_file(
+            $converted = $converter->convert(
                 $file["tmp_name"],
-                $directory . $mediaFile
-            )) {
-                $error = "Could not save image.";
+                $directory
+            );
+
+            $mediaFormats = [
+                "jpeg" => "image/jpeg",
+                "jpg" => "image/jpeg",
+                "png" => "image/png",
+                "webp" => "image/webp",
+                "gif" => "image/gif"
+            ];
+
+            if (!isset($mediaFormats[$converted["format"]])) {
+                throw new RuntimeException("Unsupported converted image format.");
+            }
+
+            $mediaFile = $converted["file"];
+            $mediaType = $mediaFormats[$converted["format"]];
+
+        } catch (Throwable $e) {
+            error_log("Comment image conversion failed: " . $e->getMessage());
+
+            if (
+                $e instanceof ImageValidationException &&
+                $e->getMessage() ===
+                    "Image requires too much memory to process. Try uploading a smaller image."
+            ) {
+                $error = "This image requires too much memory to process. Please try a smaller image.";
+            } else {
+                $error = "Could not process your image. Please try another image.";
             }
         }
     }
@@ -228,15 +247,18 @@ if ($hasMedia) {
     }
 }
 
-// Connect to database.
-$connector = new \DataAccess\DB\DBConnector();
-$pdo = $connector->connectToDB();
 
-$commentModel = new Comment($pdo);
-$postModel = new Post($pdo);
 
 try {
+    // Connect to database.
+        $connector = new \DataAccess\DB\DBConnector();
+        $pdo = $connector->connectToDB();
+
+        $commentModel = new Comment($pdo);
+        $postModel = new Post($pdo);
+
     if ($parentCommentId > 0) {
+
         // Create a reply to an existing comment.
         $commentId = $commentModel->createReply(
             $parentCommentId,

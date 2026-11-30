@@ -6,6 +6,7 @@ require_once __DIR__ . "/includes/csrf.php";
 require_once __DIR__ . "/models/User.php";
 require_once __DIR__ . "/models/KeywordFilter.php";
 require_once __DIR__ . "/includes/flash.php";
+require_once __DIR__ . "/models/ImageConverter.php";
 
 $pageTitle = "Edit Profile | Witchy";
 $pageCss = "edit_profile.css";
@@ -297,39 +298,41 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 
             // Generate a unique filename.
-            $filename = $settings["prefix"] . $user_id . "_" .
-                bin2hex(random_bytes(8)) . "." .
-                $allowedTypes[$mimeType];
-
-
             $uploadDirectory = __DIR__ . "/uploads/profiles/";
-            $uploadPath = $uploadDirectory . $filename;
 
+            try {
+                $converter = new ImageConverter();
 
-            // Create the upload folder if necessary.
-            if (
-                !is_dir($uploadDirectory) &&
-                !mkdir($uploadDirectory, 0755, true) &&
-                !is_dir($uploadDirectory)
-            ) {
+                $filenamePrefix = $settings["prefix"] . $user_id . "_";
 
-                $error = "Could not create the profile image folder.";
+                $converted = $converter->convert(
+                    $file["tmp_name"],
+                    $uploadDirectory,
+                    $filenamePrefix
+                );
+
+                $filename = $converted["file"];
+                $uploadPath = $uploadDirectory . $filename;
+
+                $newFiles[] = $uploadPath;
+
+                ${$field} = "uploads/profiles/" . $filename;
+
+            } catch (Throwable $e) {
+                error_log("Profile image conversion failed: " . $e->getMessage());
+
+                if (
+                    $e instanceof ImageValidationException &&
+                    $e->getMessage() ===
+                        "Image requires too much memory to process. Try uploading a smaller image."
+                ) {
+                    $error = "This image requires too much memory to process. Try uploading a smaller image.";
+                } else {
+                    $error = "Could not process the " . $label . ". Please try another image.";
+                }
+
                 break;
             }
-
-
-            // Save the uploaded image.
-            if (!move_uploaded_file($file["tmp_name"], $uploadPath)) {
-
-                $error = "Could not save the " . $label . ".";
-                break;
-            }
-
-
-            // Remember new files in case the update fails.
-            $newFiles[] = $uploadPath;
-
-            ${$field} = "uploads/profiles/" . $filename;
         }
 
 

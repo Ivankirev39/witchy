@@ -4,18 +4,13 @@ class ImageValidationException extends RuntimeException {}
 
 class ImageConverter
 {
-    // Maximum output dimension (longest side).
     private const MAX_DIMENSION = 2560;
 
-    // Image compression settings.
     private const JPEG_QUALITY = 85;
     private const WEBP_QUALITY = 82;
     private const PNG_COMPRESSION = 6;
 
-    // Estimated memory required per pixel, including processing overhead.
     private const MEMORY_PER_PIXEL = 10;
-
-    // Additional memory reserved for PHP and GD operations.
     private const MEMORY_RESERVE = 16 * 1024 * 1024;
 
     /**
@@ -25,8 +20,13 @@ class ImageConverter
      */
     public function convert(
         string $sourcePath,
-        string $uploadDirectory
+        string $uploadDirectory,
+        string $fileNamePrefix = ""
     ): array {
+        if (preg_match('/\A[A-Za-z0-9_-]*\z/', $fileNamePrefix) !== 1) {
+            throw new InvalidArgumentException("Invalid image filename prefix.");
+        }
+
         if (!is_file($sourcePath) || !is_readable($sourcePath)) {
             throw new ImageValidationException("Invalid image file.");
         }
@@ -81,16 +81,20 @@ class ImageConverter
             return $this->copyUnprocessedImage(
                 $sourcePath,
                 $uploadDirectory,
-                "gif"
+                "gif",
+                null,
+                $fileNamePrefix
             );
         }
 
-        // Preserve WebP when GD can read it but cannot write WebP output.
+        // Preserve WebP when GD cannot write WebP output.
         if ($mimeType === "image/webp" && !function_exists("imagewebp")) {
             return $this->copyUnprocessedImage(
                 $sourcePath,
                 $uploadDirectory,
-                "webp"
+                "webp",
+                null,
+                $fileNamePrefix
             );
         }
 
@@ -104,20 +108,21 @@ class ImageConverter
         $loader = $loaders[$mimeType];
 
         // WebP decoding might not be available in local XAMPP.
-        // In that case, preserve the validated file without processing.
+        // Preserve the validated file without processing it in that case.
         if (!function_exists($loader)) {
             if ($mimeType === "image/webp") {
                 return $this->copyUnprocessedImage(
                     $sourcePath,
                     $uploadDirectory,
-                    "webp"
+                    "webp",
+                    null,
+                    $fileNamePrefix
                 );
             }
 
             throw new RuntimeException("Image format cannot be processed.");
         }
 
-        // Check available PHP memory before loading the image into GD.
         $this->checkMemoryLimit($width, $height);
 
         $sourceImage = @$loader($sourcePath);
@@ -130,10 +135,13 @@ class ImageConverter
         $outputPath = null;
 
         try {
-
             // Apply EXIF orientation for JPEG images.
             if ($mimeType === "image/jpeg") {
-                $sourceImage = $this->applyJpegExifOrientation($sourceImage, $sourcePath);
+                $sourceImage = $this->applyJpegExifOrientation(
+                    $sourceImage,
+                    $sourcePath
+                );
+
                 $width = imagesx($sourceImage);
                 $height = imagesy($sourceImage);
             }
@@ -195,7 +203,7 @@ class ImageConverter
                 $format = "webp";
                 $extension = "webp";
             } else {
-                // Keep the original format locally.
+                // Keep the original format when WebP output is unavailable.
                 $format = str_replace("image/", "", $mimeType);
 
                 $extension = [
@@ -205,7 +213,10 @@ class ImageConverter
                 ][$format];
             }
 
-            $fileName = bin2hex(random_bytes(16)) . "." . $extension;
+            $fileName = $fileNamePrefix
+                . bin2hex(random_bytes(8))
+                . "."
+                . $extension;
 
             $outputPath = rtrim($uploadDirectory, "/\\")
                 . DIRECTORY_SEPARATOR
@@ -271,7 +282,7 @@ class ImageConverter
                 throw new RuntimeException("Could not save converted image.");
             }
 
-            // Keep the original if conversion makes the image larger
+            // Keep the original if conversion makes it larger
             // and resizing was not necessary.
             $originalFileSize = filesize($sourcePath);
             $processedFileSize = filesize($outputPath);
@@ -282,7 +293,6 @@ class ImageConverter
                 $processedFileSize !== false &&
                 $processedFileSize > $originalFileSize
             ) {
-                // Remove the larger converted file.
                 if (!unlink($outputPath)) {
                     throw new RuntimeException("Could not remove larger converted image.");
                 }
@@ -302,7 +312,8 @@ class ImageConverter
                     $sourcePath,
                     $uploadDirectory,
                     $originalExtension,
-                    $originalFormat
+                    $originalFormat,
+                    $fileNamePrefix
                 );
             }
 
@@ -327,7 +338,6 @@ class ImageConverter
             }
         }
     }
-
 
     private function applyJpegExifOrientation($image, string $sourcePath)
     {
@@ -425,7 +435,6 @@ class ImageConverter
         }
 
         $limitBytes = (float) $matches[1];
-
         $unit = strtoupper($matches[2] ?? "");
 
         switch ($unit) {
@@ -454,6 +463,7 @@ class ImageConverter
             );
         }
     }
+
     /**
      * Copy an image without processing it.
      * Used for animated GIFs and unsupported WebP decoding.
@@ -462,9 +472,15 @@ class ImageConverter
         string $sourcePath,
         string $uploadDirectory,
         string $extension,
-        ?string $format = null
+        ?string $format = null,
+        string $fileNamePrefix = ""
     ): array {
-        $fileName = bin2hex(random_bytes(16)) . "." . $extension;
+        $fileName = $fileNamePrefix
+            . bin2hex(random_bytes(
+                $fileNamePrefix === "" ? 16 : 8
+            ))
+            . "."
+            . $extension;
 
         $outputPath = rtrim($uploadDirectory, "/\\")
             . DIRECTORY_SEPARATOR
