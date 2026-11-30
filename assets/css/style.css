@@ -291,6 +291,17 @@ input {
     box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
+.form-group input:-webkit-autofill,
+.form-group input:-webkit-autofill:hover,
+.form-group input:-webkit-autofill:focus,
+.form-group input:-webkit-autofill:active {
+    -webkit-text-fill-color: var(--text);
+    caret-color: var(--text);
+    -webkit-box-shadow: 0 0 0 1000px var(--input-background) inset;
+    box-shadow: 0 0 0 1000px var(--input-background) inset;
+    transition: background-color 9999s ease-out 0s;
+}
+
 /* =========================
    PASSWORD VISIBILITY
    ========================= */

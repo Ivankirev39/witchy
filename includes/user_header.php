@@ -49,6 +49,30 @@ $profileImageUrl = BASE_URL . ltrim($profileImage, "/");
 
     <title><?= htmlspecialchars($pageTitle ?? "Witchy", ENT_QUOTES, "UTF-8") ?></title>
 
+    <script>
+        (function () {
+            let savedTheme = null;
+
+            try {
+                savedTheme = localStorage.getItem("theme")
+                    ?? localStorage.getItem("witchy-theme");
+            } catch (error) {
+            }
+
+            const prefersDark = window.matchMedia(
+                "(prefers-color-scheme: dark)"
+            ).matches;
+
+            const isDark = savedTheme === "dark" ||
+                (savedTheme === null && prefersDark);
+
+            document.documentElement.classList.toggle(
+                "dark-mode",
+                isDark
+            );
+        })();
+    </script>
+
     <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/style.css">
     <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/user_header.css">
     <link rel="stylesheet" href="<?= BASE_URL ?>assets/css/feed.css">
@@ -62,31 +86,6 @@ $profileImageUrl = BASE_URL . ltrim($profileImage, "/");
             href="<?= BASE_URL ?>assets/css/<?= htmlspecialchars($pageCss, ENT_QUOTES, "UTF-8") ?>?v=2"
         >
     <?php endif; ?>
-
-    <script>(function () {
-        let savedTheme = null;
-
-        try {
-            savedTheme = localStorage.getItem("theme")
-                ?? localStorage.getItem("witchy-theme");
-        } catch (error) {
-            // Continue using the device preference.
-        }
-
-        const prefersDark = window.matchMedia(
-            "(prefers-color-scheme: dark)"
-        ).matches;
-
-        const isDark = savedTheme === "dark" ||
-            (savedTheme === null && prefersDark);
-
-        document.documentElement.classList.toggle(
-            "dark-mode",
-            isDark
-        );})();
-    </script>
-
-    <script src="<?= BASE_URL ?>assets/js/user_header.js" defer></script>
 </head>
 
 <body>
