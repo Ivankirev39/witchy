@@ -247,6 +247,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $uploadDirectory = __DIR__ . "/uploads/posts/";
     $maxTotalMediaSize = UploadQuota::MAX_POST_MEDIA_SIZE;
+    $maxTotalMediaSizeMB = $maxTotalMediaSize / UploadQuota::BYTES_PER_MEGABYTE;
     $totalMediaSize = 0;
     $remainingSize = 0;
 
@@ -262,8 +263,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
         );
 
-        if (count($remainingMedia) + count($mediaFiles) > 5) {
-            $errorMessage = "A post can have a maximum of 5 images or videos.";
+        if (count($remainingMedia) + count($mediaFiles) > $maxPostMediaFiles) {
+            $errorMessage = "A post can have a maximum of {$maxPostMediaFiles} images or videos.";
         }
     }
 
@@ -301,7 +302,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $totalMediaSize += $fileSize;
 
             if ($totalMediaSize > $maxTotalMediaSize) {
-                $errorMessage = "The total media size cannot exceed 35 MB.";
+                $errorMessage = "The total media size cannot exceed {$maxTotalMediaSizeMB} MB.";
                 break;
             }
 
@@ -459,9 +460,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             } elseif ($e->getMessage() === "Total storage limit exceeded.") {
                 $errorMessage = "Your total storage limit has been reached.";
             } elseif ($e->getMessage() === "Post media limit exceeded.") {
-                $errorMessage = "A post can have a maximum of 5 images or videos.";
+                $errorMessage = "A post can have a maximum of {$maxPostMediaFiles} images or videos.";
             } elseif ($e->getMessage() === "Post media size limit exceeded.") {
-                $errorMessage = "The total media size cannot exceed 35 MB.";
+                $errorMessage = "The total media size cannot exceed {$maxTotalMediaSizeMB} MB.";
             } elseif ($e->getMessage() === "Invalid media selection.") {
                 $errorMessage = "One of the selected media files is invalid.";
             } elseif (
