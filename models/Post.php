@@ -235,6 +235,7 @@ class Post
                     SELECT COUNT(*)
                     FROM comment
                     WHERE comment.post_id = post.post_id
+                    AND comment.deleted_at IS NULL
                 ) AS comment_count,
 
                 EXISTS (
@@ -818,6 +819,7 @@ class Post
                     SELECT COUNT(*)
                     FROM comment c
                     WHERE c.post_id = p.post_id
+                    AND c.deleted_at IS NULL
                 ) AS comment_count,
 
                 (
@@ -831,6 +833,7 @@ class Post
                     SELECT COUNT(*)
                     FROM comment c
                     WHERE c.post_id = p.post_id
+                    AND c.deleted_at IS NULL
                     AND c.created_at >= NOW() - INTERVAL 48 HOUR
                 ) AS recent_comment_count
 

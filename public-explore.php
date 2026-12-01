@@ -88,7 +88,8 @@ if ($tab === "hot") {
                 post_id,
                 COUNT(*) AS comment_count
             FROM comment
-            WHERE created_at >= NOW() - INTERVAL 48 HOUR
+            WHERE deleted_at IS NULL
+            AND created_at >= NOW() - INTERVAL 48 HOUR
             GROUP BY post_id
         ) recent_comments
             ON recent_comments.post_id = p.post_id
@@ -127,6 +128,7 @@ elseif ($tab === "popular") {
                 post_id,
                 COUNT(*) AS comment_count
             FROM comment
+            WHERE deleted_at IS NULL
             GROUP BY post_id
         ) all_comments
             ON all_comments.post_id = p.post_id

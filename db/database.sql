@@ -80,11 +80,13 @@ CREATE TABLE post (
 -- 4. COMMENTS
 -- ============================================================
 
+
 CREATE TABLE comment (
     comment_id INT AUTO_INCREMENT PRIMARY KEY,
 
     user_id INT NOT NULL,
     post_id INT NOT NULL,
+    parent_comment_id INT DEFAULT NULL,
 
     comment TEXT NOT NULL,
 
@@ -92,6 +94,7 @@ CREATE TABLE comment (
     media_type VARCHAR(20) DEFAULT NULL,
 
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    deleted_at DATETIME DEFAULT NULL,
 
     CONSTRAINT fk_comment_user
         FOREIGN KEY (user_id)
@@ -105,6 +108,9 @@ CREATE TABLE comment (
 
     INDEX idx_comment_post_created
         (post_id, created_at),
+
+    INDEX idx_comment_parent
+        (parent_comment_id),
 
     INDEX idx_comment_created (created_at)
 
@@ -459,6 +465,7 @@ SELECT
         SELECT COUNT(*)
         FROM comment c
         WHERE c.post_id = p.post_id
+          AND c.deleted_at IS NULL
     ) AS comment_count
 
 FROM post p
