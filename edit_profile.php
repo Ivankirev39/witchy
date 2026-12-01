@@ -7,6 +7,7 @@ require_once __DIR__ . "/models/User.php";
 require_once __DIR__ . "/models/KeywordFilter.php";
 require_once __DIR__ . "/includes/flash.php";
 require_once __DIR__ . "/models/ImageConverter.php";
+require_once __DIR__ . "/models/UploadQuota.php";
 
 $pageTitle = "Edit Profile | Witchy";
 $pageCss = "edit_profile.css";
@@ -28,7 +29,7 @@ if (!$user) {
     $pageTitle = "Account Not Found | Witchy";
 
     require_once __DIR__ . "/includes/user_header.php";
-    ?>
+?>
 
     <section class="post-not-found-page">
         <div class="post-not-found-card">
@@ -51,7 +52,7 @@ if (!$user) {
         </div>
     </section>
 
-    <?php
+<?php
     require_once __DIR__ . "/includes/user_footer.php";
     exit;
 }
@@ -101,22 +102,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             !is_string($rawBio)
         ) {
             $error = "Invalid profile update request. Please try again.";
-
         } elseif (!preg_match('/^[A-Za-z0-9_]{3,50}$/', $username)) {
 
             $error = "Username must be 3-50 characters and only contain letters, numbers or underscores.";
-
         } elseif (strlen($bio) > 500) {
 
             $error = "Bio cannot be longer than 500 characters.";
-
         } elseif (
             $bio !== "" &&
             $keywordFilter->containsBlockedContent($bio)
         ) {
 
             $error = "Your bio contains inappropriate language. Please edit it and try again.";
-
         } elseif (
             $birthdate !== "" &&
             (
@@ -146,7 +143,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             if ($userModel->checkUsername($username, $user_id)) {
                 $error = "That username is already taken.";
             }
-
         } catch (PDOException $e) {
 
             error_log($e->getMessage());
@@ -167,10 +163,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         $newFiles = [];
 
-        // Named limits make validation easier to maintain.
-        $maxImageSize = 10 * 1024 * 1024;
-        $maxDimension = 6000;
-        $maxPixels = 24000000;
+        // Use centralized upload limits.
+        $maxImageSize = UploadQuota::MAX_PROFILE_IMAGE_SIZE; // Maximum profile and cover image file size.
+        $maxDimension = UploadQuota::MAX_IMAGE_SIDE; // Maximum allowed image width or height.
+        $maxPixels = UploadQuota::MAX_IMAGE_PIXELS; // Maximum allowed number of pixels.
 
         $allowedTypes = [
             "image/jpeg" => "jpg",
@@ -287,9 +283,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             if (
                 $width < 1 ||
                 $height < 1 ||
-                $width > $maxDimension ||
-                $height > $maxDimension ||
-                $width * $height > $maxPixels
+                $width > UploadQuota::MAX_IMAGE_SIDE ||
+                $height > UploadQuota::MAX_IMAGE_SIDE ||
+                $width * $height > UploadQuota::MAX_IMAGE_PIXELS
             ) {
 
                 $error = "Image dimensions are too large. Maximum 6000px per side and 24 megapixels.";
@@ -317,14 +313,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $newFiles[] = $uploadPath;
 
                 ${$field} = "uploads/profiles/" . $filename;
-
             } catch (Throwable $e) {
                 error_log("Profile image conversion failed: " . $e->getMessage());
 
                 if (
                     $e instanceof ImageValidationException &&
                     $e->getMessage() ===
-                        "Image requires too much memory to process. Try uploading a smaller image."
+                    "Image requires too much memory to process. Try uploading a smaller image."
                 ) {
                     $error = "This image requires too much memory to process. Try uploading a smaller image.";
                 } else {
@@ -429,8 +424,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 // Redirect after successful update.
                 header("Location: profile.php");
                 exit;
-
-
             } catch (Throwable $e) {
 
                 error_log($e->getMessage());
@@ -442,7 +435,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 ) {
 
                     $error = "That username is already taken.";
-
                 } else {
 
                     $error = "Something went wrong while updating your profile.";
@@ -518,14 +510,12 @@ require_once __DIR__ . "/includes/user_header.php";
         action="edit_profile.php"
         method="POST"
         enctype="multipart/form-data"
-        class="edit-profile-form"
-    >
+        class="edit-profile-form">
 
         <input
             type="hidden"
             name="csrf_token"
-            value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, "UTF-8") ?>"
-        >
+            value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, "UTF-8") ?>">
 
 
         <!-- PROFILE PICTURE -->
@@ -537,15 +527,13 @@ require_once __DIR__ . "/includes/user_header.php";
 
                     <img
                         src="<?= htmlspecialchars($user["profile_image"], ENT_QUOTES, "UTF-8") ?>"
-                        alt="Current profile picture"
-                    >
+                        alt="Current profile picture">
 
                 <?php else: ?>
 
                     <img
                         src="images/default-profile.jpg"
-                        alt="Default profile picture"
-                    >
+                        alt="Default profile picture">
 
                 <?php endif; ?>
 
@@ -560,8 +548,7 @@ require_once __DIR__ . "/includes/user_header.php";
                     type="file"
                     id="profile_image"
                     name="profile_image"
-                    accept="image/jpeg,image/png,image/webp"
-                >
+                    accept="image/jpeg,image/png,image/webp">
 
                 <small>JPG, PNG or WebP. Maximum 10 MB.</small>
 
@@ -579,8 +566,7 @@ require_once __DIR__ . "/includes/user_header.php";
                     <img
                         id="cover_preview_image"
                         src="<?= htmlspecialchars($user["cover_image"], ENT_QUOTES, "UTF-8") ?>"
-                        alt="Current profile cover"
-                    >
+                        alt="Current profile cover">
 
                 <?php else: ?>
 
@@ -601,8 +587,7 @@ require_once __DIR__ . "/includes/user_header.php";
                     type="file"
                     id="cover_image"
                     name="cover_image"
-                    accept="image/jpeg,image/png,image/webp"
-                >
+                    accept="image/jpeg,image/png,image/webp">
 
                 <small>JPG, PNG or WebP. Maximum 10 MB.</small>
 
@@ -624,8 +609,7 @@ require_once __DIR__ . "/includes/user_header.php";
                 pattern="[A-Za-z0-9_]{3,50}"
                 title="Use 3-50 letters, numbers or underscores"
                 value="<?= htmlspecialchars($user["username"], ENT_QUOTES, "UTF-8") ?>"
-                required
-            >
+                required>
 
         </div>
 
@@ -639,8 +623,7 @@ require_once __DIR__ . "/includes/user_header.php";
                 type="email"
                 id="email"
                 value="<?= htmlspecialchars($user["email"], ENT_QUOTES, "UTF-8") ?>"
-                disabled
-            >
+                disabled>
 
             <small>Your email cannot be changed here.</small>
 
@@ -657,8 +640,7 @@ require_once __DIR__ . "/includes/user_header.php";
                 id="birthdate"
                 name="birthdate"
                 max="<?= date("Y-m-d") ?>"
-                value="<?= htmlspecialchars($user["birthdate"] ?? "", ENT_QUOTES, "UTF-8") ?>"
-            >
+                value="<?= htmlspecialchars($user["birthdate"] ?? "", ENT_QUOTES, "UTF-8") ?>">
 
         </div>
 
@@ -673,8 +655,7 @@ require_once __DIR__ . "/includes/user_header.php";
                 name="bio"
                 rows="6"
                 maxlength="500"
-                placeholder="Tell the community a little about yourself..."
-            ><?= htmlspecialchars($user["bio"] ?? "", ENT_QUOTES, "UTF-8") ?></textarea>
+                placeholder="Tell the community a little about yourself..."><?= htmlspecialchars($user["bio"] ?? "", ENT_QUOTES, "UTF-8") ?></textarea>
 
             <small>Maximum 500 characters.</small>
 
@@ -690,8 +671,7 @@ require_once __DIR__ . "/includes/user_header.php";
 
             <button
                 type="submit"
-                class="edit-profile-save"
-            >
+                class="edit-profile-save">
                 Save changes
             </button>
 
