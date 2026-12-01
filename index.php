@@ -106,11 +106,13 @@ require_once __DIR__ . "/includes/public-header.php";
         </div>
 
         <div class="landing-hero-visual">
-            <img
-                src="images/witchy-hero.png"
-                alt="Witchcraft altar with herbs, tarot cards, crystals and candles"
-                class="hero-image"
-            >
+        <img
+            src="images/witchy-hero.webp"
+            alt="Witchcraft altar with herbs, tarot cards, crystals and candles"
+            class="hero-image"
+            loading="eager"
+            fetchpriority="high"
+        >
         </div>
     </section>
 
@@ -122,7 +124,7 @@ require_once __DIR__ . "/includes/public-header.php";
         <!-- SHARE -->
         <article class="core-action">
             <img
-                src="images/share.png"
+                src="images/share.webp"
                 alt=""
                 class="core-action-image"
             >
@@ -137,7 +139,7 @@ require_once __DIR__ . "/includes/public-header.php";
         <!-- CONNECT -->
         <article class="core-action">
             <img
-                src="images/connect.png"
+                src="images/connect.webp"
                 alt=""
                 class="core-action-image"
             >
@@ -152,7 +154,7 @@ require_once __DIR__ . "/includes/public-header.php";
         <!-- SAVE -->
         <article class="core-action">
             <img
-                src="images/save.png"
+                src="images/save.webp"
                 alt=""
                 class="core-action-image"
             >
@@ -167,7 +169,7 @@ require_once __DIR__ . "/includes/public-header.php";
         <!-- EXPLORE -->
         <article class="core-action">
             <img
-                src="images/explore.png"
+                src="images/explore.webp"
                 alt=""
                 class="core-action-image"
             >

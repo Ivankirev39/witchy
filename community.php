@@ -125,7 +125,7 @@ require_once __DIR__ . "/includes/public-header.php";
 
         <div class="community-hero-visual">
             <img
-                src="images/community-visual.png"
+                src="images/community-visual.webp"
                 alt="Four people gathered around a table, sharing tarot cards and conversation"
                 loading="eager"
             >
@@ -518,7 +518,7 @@ require_once __DIR__ . "/includes/public-header.php";
 
             <div class="community-values-visual">
                 <img
-                    src="images/community-values.png"
+                    src="images/community-values.webp"
                     alt="A group of friends sharing tarot cards and enjoying a conversation together"
                     loading="lazy"
                 >

@@ -43,7 +43,7 @@ require_once __DIR__ . "/includes/public-header.php";
 
         <div class="about-hero-visual">
             <img
-                src="images/witchy-hero.png"
+                src="images/witchy-hero.webp"
                 alt="An arrangement of herbs, tarot cards, crystals and candles"
                 loading="eager"
             >
@@ -151,7 +151,7 @@ require_once __DIR__ . "/includes/public-header.php";
 
         <div class="about-values-decor">
             <img
-                src="images/about-decor.png"
+                src="images/about-decor.webp"
                 alt="A cozy witchcraft setting with books, candles, crystals and a sleeping cat"
                 loading="lazy"
             >
