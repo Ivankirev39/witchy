@@ -13,8 +13,6 @@ if (!csrf_valid($_POST["csrf_token"] ?? null)) {
     exit("Invalid security token. Please refresh the page and try again.");
 }
 
-/* 3. Validate IDs and return destination */
-
 $commentId = filter_input(
     INPUT_POST,
     "comment_id",
@@ -31,7 +29,6 @@ $returnPostId = ($returnPostId && $returnPostId > 0)
     ? (int) $returnPostId
     : null;
 
-// Optional report ID when deletion originates from report details.
 $returnReportId = filter_input(
     INPUT_POST,
     "return_report_id",
@@ -65,22 +62,18 @@ if (!$commentId || $commentId < 1) {
     exit;
 }
 
-/* 4. Delete comment safely */
-
 $redirectToReport = false;
 $redirectToPost = false;
 $hasReports = false;
 
 try {
-
     $conn->beginTransaction();
-
-    /* Retrieve and lock the comment */
 
     $stmt = $conn->prepare("
         SELECT
             comment_id,
             post_id,
+            parent_comment_id,
             media_file,
             deleted_at
         FROM comment
@@ -98,17 +91,10 @@ try {
         throw new RuntimeException("Comment not found.");
     }
 
-    /*
-     * Only return to a post review if the submitted post ID
-     * actually matches the comment's post.
-     */
-
     $redirectToPost = (
         $returnPostId !== null &&
         (int) $comment["post_id"] === $returnPostId
     );
-
-    /* Check whether this comment has any reports */
 
     $reportStmt = $conn->prepare("
         SELECT COUNT(*)
@@ -122,10 +108,7 @@ try {
 
     $hasReports = (int) $reportStmt->fetchColumn() > 0;
 
-    /* If the request came from report details, verify that the supplied report actually belongs to this comment */
-
     if ($returnReportId !== null) {
-
         $reportCheck = $conn->prepare("
             SELECT COUNT(*)
             FROM reports
@@ -149,35 +132,32 @@ try {
         }
     }
 
-    /*
-     * REPORTED COMMENT: SOFT DELETE
-     *
-     * Preserve the comment record and report history.
-     * The deleted_at column makes it disappear from public views.
-     */
-
     if ($hasReports) {
+        if ($comment["parent_comment_id"] === null) {
+            $deleteStmt = $conn->prepare("
+                UPDATE comment
+                SET deleted_at = COALESCE(deleted_at, NOW())
+                WHERE comment_id = :comment_id
+                   OR parent_comment_id = :parent_comment_id
+            ");
 
-        $deleteStmt = $conn->prepare("
-            UPDATE comment
-            SET deleted_at = COALESCE(deleted_at, NOW())
-            WHERE comment_id = :comment_id
-        ");
+            $deleteStmt->execute([
+                ":comment_id" => $commentId,
+                ":parent_comment_id" => $commentId
+            ]);
+        } else {
+            $deleteStmt = $conn->prepare("
+                UPDATE comment
+                SET deleted_at = COALESCE(deleted_at, NOW())
+                WHERE comment_id = :comment_id
+            ");
 
-        $deleteStmt->execute([
-            ":comment_id" => $commentId
-        ]);
-
+            $deleteStmt->execute([
+                ":comment_id" => $commentId
+            ]);
+        }
     } else {
-
-        /*
-         * UNREPORTED COMMENT: PERMANENT DELETE
-         *
-         * Keep the existing attachment cleanup queue.
-         */
-
         if (!empty($comment["media_file"])) {
-
             $filename = basename($comment["media_file"]);
 
             if (
@@ -188,8 +168,6 @@ try {
                     "Invalid comment attachment filename."
                 );
             }
-
-            /* Check whether another comment uses this file */
 
             $referenceStmt = $conn->prepare("
                 SELECT COUNT(*)
@@ -206,7 +184,6 @@ try {
             $otherReferences = (int) $referenceStmt->fetchColumn();
 
             if ($otherReferences === 0) {
-
                 $queueCheck = $conn->prepare("
                     SELECT COUNT(*)
                     FROM file_deletion_queue
@@ -222,7 +199,6 @@ try {
                 $alreadyQueued = (int) $queueCheck->fetchColumn();
 
                 if ($alreadyQueued === 0) {
-
                     $queueStmt = $conn->prepare("
                         INSERT INTO file_deletion_queue (
                             folder,
@@ -248,8 +224,6 @@ try {
             }
         }
 
-        /* Permanently delete the unreported comment */
-
         $deleteStmt = $conn->prepare("
             DELETE FROM comment
             WHERE comment_id = :comment_id
@@ -266,27 +240,18 @@ try {
         }
     }
 
-    /* 5. Commit the deletion and queue entry together */
-
     $conn->commit();
 
-    /* 6. Return to the correct page */
-
-    // Return to the report details page.
     if ($redirectToReport && $hasReports) {
-
         header(
             "Location: view_report.php?id=" .
             $returnReportId .
             "&action_success=comment_removed"
         );
-
         exit;
     }
 
-    // A comment deleted from a post review returns to that post review.
     if ($redirectToPost) {
-
         $redirectUrl = "view_post.php?id=" .
             (int) $comment["post_id"] .
             "&comment_status=deleted";
@@ -300,24 +265,19 @@ try {
         exit;
     }
 
-    // A comment deleted directly from a user's profile returns there.
     if ($returnFrom === "user" && $returnUserId !== null) {
-
         header(
             "Location: view_user.php?id=" .
             (int) $returnUserId .
             "&comment_status=deleted"
         );
-
         exit;
     }
 
-    // Otherwise return to the Content comments tab.
     header("Location: content.php?tab=comments&status=deleted");
     exit;
 
 } catch (Throwable $e) {
-
     if ($conn->inTransaction()) {
         $conn->rollBack();
     }
@@ -326,22 +286,16 @@ try {
         "Admin comment deletion failed: " . $e->getMessage()
     );
 
-    /* 7. Return to the original page with an error */
-
-    // If the request came from report details, return to that report.
     if ($redirectToReport && $returnReportId !== null) {
-
         header(
             "Location: view_report.php?id=" .
             $returnReportId .
             "&action_error=server"
         );
-
         exit;
     }
 
     if ($returnPostId !== null) {
-
         $redirectUrl = "view_post.php?id=" .
             $returnPostId .
             "&comment_status=error";
@@ -356,13 +310,11 @@ try {
     }
 
     if ($returnFrom === "user" && $returnUserId !== null) {
-
         header(
             "Location: view_user.php?id=" .
             (int) $returnUserId .
             "&comment_status=error"
         );
-
         exit;
     }
 
