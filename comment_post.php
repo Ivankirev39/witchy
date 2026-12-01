@@ -160,7 +160,9 @@ if ($hasMedia) {
         $file["size"] > UploadQuota::MAX_COMMENT_IMAGE_SIZE ||
         $file["size"] <= 0
     ) {
-        $error = "Image must be between 1 byte and 5 MB.";
+        $error = "Image must be between 1 byte and "
+            . (UploadQuota::MAX_COMMENT_IMAGE_SIZE / UploadQuota::BYTES_PER_MEGABYTE)
+            . " MB.";
     } elseif (!is_uploaded_file($file["tmp_name"])) {
         $error = "Invalid upload.";
     } else {
@@ -185,7 +187,11 @@ if ($hasMedia) {
                 $height > UploadQuota::MAX_IMAGE_SIDE ||
                 $width * $height > UploadQuota::MAX_IMAGE_PIXELS
             ) {
-                $error = "Image dimensions are too large. Maximum 6000px per side and 24 megapixels.";
+                $error = "Image dimensions are too large. Maximum "
+                    . UploadQuota::MAX_IMAGE_SIDE
+                    . "px per side and "
+                    . (UploadQuota::MAX_IMAGE_PIXELS / 1_000_000)
+                    . " megapixels.";
             }
         }
     }
