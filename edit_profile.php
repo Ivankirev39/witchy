@@ -236,8 +236,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             // Maximum file size: 10 MB.
             if ($file["size"] > $maxImageSize) {
 
-                $error = ucfirst($label) . " cannot be larger than 10 MB.";
-                break;
+                $error = ucfirst($label) . " cannot be larger than "
+                    . ($maxImageSize / UploadQuota::BYTES_PER_MEGABYTE)
+                    . " MB.";
             }
 
 
