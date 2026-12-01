@@ -22,30 +22,39 @@ $isAjax =
     isset($_SERVER["HTTP_X_REQUESTED_WITH"]) &&
     strtolower($_SERVER["HTTP_X_REQUESTED_WITH"]) === "xmlhttprequest";
 
-// Create PDO connection
 $connector = new \DataAccess\DB\DBConnector();
 $pdo = $connector->connectToDB();
-// Use Comment.php for database operations
+
 $commentModel = new Comment($pdo);
 
 $deletedComment = $commentModel->deleteComment(
     $comment_id,
     $user_id
 );
+
 $deleted = $deletedComment !== null;
 
-if ($deleted && !empty($deletedComment["media_file"])) {
-    $commentFile = __DIR__ . "/uploads/comments/"
-        . basename($deletedComment["media_file"]);
+if ($deleted) {
+    $filesToDelete = array_merge(
+        [$deletedComment["media_file"]],
+        $deletedComment["deleted_reply_files"] ?? []
+    );
 
-    if (is_file($commentFile) && !unlink($commentFile)) {
-        error_log("Could not remove comment image: " . $commentFile);
+    foreach ($filesToDelete as $file) {
+        if (empty($file)) {
+            continue;
+        }
+
+        $commentFile = __DIR__ . "/uploads/comments/"
+            . basename($file);
+
+        if (is_file($commentFile) && !unlink($commentFile)) {
+            error_log("Could not remove comment image: " . $commentFile);
+        }
     }
 }
-// Get the updated comment count
-$commentCount = $commentModel->getCommentCountByPostId(
-    $post_id
-);
+
+$commentCount = $commentModel->getCommentCountByPostId($post_id);
 
 if ($isAjax) {
     header("Content-Type: application/json");
@@ -57,10 +66,11 @@ if ($isAjax) {
 
     exit;
 }
-// Fallback if JavaScript is unavailable
+
 if (($_POST["return_to"] ?? "") === "post" && $post_id > 0) {
     header("Location: post.php?id=" . $post_id);
 } else {
     header("Location: feed.php#post-" . $post_id);
 }
+
 exit;

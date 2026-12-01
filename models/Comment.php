@@ -578,54 +578,104 @@ class Comment
         return $user ?: null;
     }
 
-    public function deleteComment(
-        int $commentId,
-        int $userId
-    ): ?array {
-        $this->db->beginTransaction();
+    
+public function deleteComment(
+    int $commentId,
+    int $userId
+): ?array {
+    $this->db->beginTransaction();
 
-        try {
+    try {
+        $stmt = $this->db->prepare("
+            SELECT
+                comment_id,
+                media_file,
+                parent_comment_id
+            FROM comment
+            WHERE comment_id = ?
+              AND user_id = ?
+            FOR UPDATE
+        ");
+
+        $stmt->execute([$commentId, $userId]);
+
+        $comment = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if ($comment === false) {
+            $this->db->rollBack();
+            return null;
+        }
+
+        $deletedReplies = [];
+
+        if ($comment["parent_comment_id"] === null) {
             $stmt = $this->db->prepare("
-                SELECT media_file
+                SELECT comment_id, media_file
                 FROM comment
-                WHERE comment_id = ?
-                  AND user_id = ?
+                WHERE parent_comment_id = ?
                 FOR UPDATE
             ");
 
-            $stmt->execute([$commentId, $userId]);
+            $stmt->execute([$commentId]);
 
-            $comment = $stmt->fetch(PDO::FETCH_ASSOC);
+            $deletedReplies = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        }
 
-            if ($comment === false) {
-                $this->db->rollBack();
-                return null;
-            }
+        $commentIds = [$commentId];
 
+        foreach ($deletedReplies as $reply) {
+            $commentIds[] = (int) $reply["comment_id"];
+        }
+
+        $placeholders = implode(
+            ", ",
+            array_fill(0, count($commentIds), "?")
+        );
+
+        $stmt = $this->db->prepare("
+            DELETE FROM comment_like
+            WHERE comment_id IN ($placeholders)
+        ");
+
+        $stmt->execute($commentIds);
+
+        if ($deletedReplies !== []) {
             $stmt = $this->db->prepare("
                 DELETE FROM comment
-                WHERE comment_id = ?
-                  AND user_id = ?
+                WHERE parent_comment_id = ?
             ");
 
-            $stmt->execute([$commentId, $userId]);
-
-            if ($stmt->rowCount() !== 1) {
-                throw new RuntimeException(
-                    "Comment was not deleted."
-                );
-            }
-
-            $this->db->commit();
-
-            return $comment;
-
-        } catch (Throwable $e) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
-            }
-
-            throw $e;
+            $stmt->execute([$commentId]);
         }
+
+        $stmt = $this->db->prepare("
+            DELETE FROM comment
+            WHERE comment_id = ?
+              AND user_id = ?
+        ");
+
+        $stmt->execute([$commentId, $userId]);
+
+        if ($stmt->rowCount() !== 1) {
+            throw new RuntimeException("Comment was not deleted.");
+        }
+
+        $this->db->commit();
+
+        $comment["deleted_reply_files"] = array_column(
+            $deletedReplies,
+            "media_file"
+        );
+
+        return $comment;
+
+    } catch (Throwable $e) {
+        if ($this->db->inTransaction()) {
+            $this->db->rollBack();
+        }
+
+        throw $e;
     }
+}
+
 }
