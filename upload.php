@@ -23,6 +23,7 @@ $pageCss = "upload.css";
 // Use the shared upload limits defined in UploadQuota.
 $maxMediaFiles = UploadQuota::MAX_POST_MEDIA_FILES; // Maximum number of media files allowed per post.
 $maxTotalMediaSize = UploadQuota::MAX_POST_MEDIA_SIZE; // Maximum combined file size for all media in one post.
+$maxTotalMediaSizeMB = $maxTotalMediaSize / UploadQuota::BYTES_PER_MEGABYTE; // Maximum combined file size for all media in one post, in megabytes.
 $maxImageSide = UploadQuota::MAX_IMAGE_SIDE; // Maximum allowed width or height for uploaded images.
 $maxImagePixels = UploadQuota::MAX_IMAGE_PIXELS; // Maximum allowed number of pixels in an uploaded image.
 
@@ -199,7 +200,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $totalMediaSize += $file["size"];
             if ($totalMediaSize > $maxTotalMediaSize) {
                 throw new UploadFormValidationException(
-                    "Your media files are too large. Keep the total under 35 MB."
+                    "Your media files are too large. Keep the total under {$maxTotalMediaSizeMB} MB."
                 );
             }
 
@@ -232,7 +233,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $width * $height > $maxImagePixels
                 ) {
                     throw new UploadFormValidationException(
-                        "Image dimensions are too large. Maximum 6000px per side and 24 megapixels."
+                        "Image dimensions are too large. Maximum "
+                            . $maxImageSide
+                            . "px per side and "
+                            . ($maxImagePixels / 1_000_000)
+                            . " megapixels."
                     );
                 }
             }
@@ -281,7 +286,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         if ($newFileSize > $maxTotalMediaSize) {
             throw new UploadFormValidationException(
-                "Your media files are too large. Keep the total under 35 MB."
+                "Your media files are too large. Keep the total under {$maxTotalMediaSizeMB} MB."
             );
         }
 
