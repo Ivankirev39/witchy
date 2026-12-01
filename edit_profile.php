@@ -165,8 +165,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         // Use centralized upload limits.
         $maxImageSize = UploadQuota::MAX_PROFILE_IMAGE_SIZE; // Maximum profile and cover image file size.
-        $maxDimension = UploadQuota::MAX_IMAGE_SIDE; // Maximum allowed image width or height.
-        $maxPixels = UploadQuota::MAX_IMAGE_PIXELS; // Maximum allowed number of pixels.
+
 
         $allowedTypes = [
             "image/jpeg" => "jpg",
@@ -288,7 +287,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $width * $height > UploadQuota::MAX_IMAGE_PIXELS
             ) {
 
-                $error = "Image dimensions are too large. Maximum 6000px per side and 24 megapixels.";
+                $error = "Image dimensions are too large. Maximum "
+                    . UploadQuota::MAX_IMAGE_SIDE
+                    . "px per side and "
+                    . (UploadQuota::MAX_IMAGE_PIXELS / 1_000_000)
+                    . " megapixels.";
                 break;
             }
 
