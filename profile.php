@@ -8,6 +8,7 @@ require_once __DIR__ . "/models/Follow.php";
 require_once __DIR__ . "/models/Report.php";
 require_once __DIR__ . "/models/Badge.php";
 require_once __DIR__ . "/includes/flash.php";
+require_once __DIR__ . "/includes/text_formatting.php";
 
 $pageTitle = "Profile | Witchy";
 $pageCss = "profile.css";
@@ -516,7 +517,7 @@ require_once __DIR__ . "/includes/user_header.php";
                                     <p class="profile-text-description">
                                         <?= htmlspecialchars(
                                             !empty($post["description"])
-                                                ? $post["description"]
+                                                ? witchyPostDescriptionPreview($post["description"], 140)
                                                 : $post["title"],
                                             ENT_QUOTES,
                                             "UTF-8"

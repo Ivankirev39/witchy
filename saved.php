@@ -2,7 +2,7 @@
 require_once __DIR__ . "/includes/auth.php";
 require_once __DIR__ . "/config/db.php";
 require_once __DIR__ . "/models/Post.php";
-
+require_once __DIR__ . "/includes/text_formatting.php";
 
 
 $pageTitle = "Saved | Witchy";
@@ -163,7 +163,7 @@ require_once __DIR__ . "/includes/user_header.php";
                             <?php if (!empty($post["description"])): ?>
                                 <p class="saved-card-description">
                                     <?= htmlspecialchars(
-                                        mb_strimwidth($post["description"], 0, 140, "..."),
+                                        witchyPostDescriptionPreview($post["description"], 140),
                                         ENT_QUOTES,
                                         "UTF-8"
                                     ) ?>

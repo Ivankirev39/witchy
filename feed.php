@@ -6,6 +6,7 @@ require_once __DIR__ . "/models/Comment.php";
 require_once __DIR__ . "/includes/csrf.php";
 require_once __DIR__ . "/models/PostFeed.php";
 require_once __DIR__ . "/models/Report.php";
+require_once __DIR__ . "/includes/text_formatting.php";
 
 $pageTitle = "Home | Witchy";
 $user_id = (int) $_SESSION["user_id"];
@@ -172,7 +173,9 @@ require_once __DIR__ . "/includes/user_header.php";
                         </a>
                     </strong>
                     <?php if (!empty($post["description"])): ?>
-                        <p><?= htmlspecialchars($post["description"], ENT_QUOTES, "UTF-8") ?></p>
+                        <p>
+                            <?= witchyRenderPostDescription($post["description"]) ?>
+                        </p>
                     <?php endif; ?>
                     <?php if (!empty($post["topic"])): ?>
                         <span class="post-topic">

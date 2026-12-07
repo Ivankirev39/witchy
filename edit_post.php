@@ -6,6 +6,7 @@ require_once __DIR__ . "/models/Post.php";
 require_once __DIR__ . "/models/KeywordFilter.php";
 require_once __DIR__ . "/models/ImageConverter.php";
 require_once __DIR__ . "/models/UploadQuota.php";
+require_once __DIR__ . "/includes/text_formatting.php";
 
 // Maximum number of media files allowed per post.
 $maxPostMediaFiles = UploadQuota::MAX_POST_MEDIA_FILES;
@@ -541,12 +542,39 @@ require_once __DIR__ . "/includes/user_header.php";
             </div>
 
             <div class="form-group">
-                <label for="description">Description</label>
+                <label for="description-editor">Description</label>
+
+                <div class="formatting-toolbar" role="toolbar" aria-label="Text formatting">
+                    <button type="button" class="formatting-button" data-format="b" aria-label="Bold" title="Bold" aria-controls="description-editor">
+                        <strong>B</strong>
+                    </button>
+                    <button type="button" class="formatting-button" data-format="i" aria-label="Italic" title="Italic" aria-controls="description-editor">
+                        <em>I</em>
+                    </button>
+                    <button type="button" class="formatting-button" data-format="u" aria-label="Underline" title="Underline" aria-controls="description-editor">
+                        <u>U</u>
+                    </button>
+                    <button type="button" class="formatting-button" data-format="s" aria-label="Strikethrough" title="Strikethrough" aria-controls="description-editor">
+                        <s>S</s>
+                    </button>
+                </div>
+
+                <div
+                    id="description-editor"
+                    class="formatting-editor"
+                    contenteditable="true"
+                    role="textbox"
+                    aria-multiline="true"
+                    aria-label="Post description"
+                    data-placeholder="Write your post description..."
+                    spellcheck="true"><?= witchyRenderPostDescription($description) ?></div>
 
                 <textarea
                     id="description"
                     name="description"
-                    rows="7"><?= htmlspecialchars($description, ENT_QUOTES, "UTF-8") ?></textarea>
+                    hidden><?= htmlspecialchars($description, ENT_QUOTES, "UTF-8") ?></textarea>
+
+                <small>Select text and use the toolbar to format it.</small>
             </div>
 
         </section>
@@ -681,6 +709,7 @@ require_once __DIR__ . "/includes/user_header.php";
 </section>
 
 <script src="assets/js/upload.js" defer></script>
+<script src="assets/js/post-formatting.js" defer></script>
 
 <?php
 require_once __DIR__ . "/includes/user_footer.php";

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . "/includes/session.php";
+require_once __DIR__ . "/includes/text_formatting.php";
 
 $pageTitle = "Community | Witchy";
 $pageCss = "community.css";
@@ -383,12 +384,7 @@ require_once __DIR__ . "/includes/public-header.php";
                         );
 
                         $previewText = $description !== ""
-                            ? mb_strimwidth(
-                                $description,
-                                0,
-                                200,
-                                "..."
-                            )
+                            ? witchyPostDescriptionPreview($description, 200)
                             : "Discover this community post on Witchy.";
                         ?>
 

@@ -7,6 +7,7 @@ require_once __DIR__ . "/models/UploadQuota.php";
 require_once __DIR__ . "/models/KeywordFilter.php";
 require_once __DIR__ . "/models/ImageConverter.php";
 require_once __DIR__ . "/includes/flash.php";
+require_once __DIR__ . "/includes/text_formatting.php";
 
 // Only errors caused by the user's input should be displayed in detail.
 // Unexpected server/database errors are logged and shown as a generic message.
@@ -411,11 +412,43 @@ require_once __DIR__ . "/includes/user_header.php";
                 <input type="text" id="title" name="title" maxlength="150" placeholder="Give your post a title" value="<?= htmlspecialchars($title, ENT_QUOTES, "UTF-8") ?>" required>
                 <small>Maximum 150 characters.</small>
             </div>
-
+            
             <div class="form-group">
-                <label for="description">Description</label>
-                <textarea id="description" name="description" rows="7" placeholder="Tell the community about your post..."><?= htmlspecialchars($description, ENT_QUOTES, "UTF-8") ?></textarea>
+                <label for="description-editor">Description</label>
+
+                <div class="formatting-toolbar" role="toolbar" aria-label="Text formatting">
+                    <button type="button" class="formatting-button" data-format="b" aria-label="Bold" title="Bold" aria-controls="description-editor">
+                        <strong>B</strong>
+                    </button>
+                    <button type="button" class="formatting-button" data-format="i" aria-label="Italic" title="Italic" aria-controls="description-editor">
+                        <em>I</em>
+                    </button>
+                    <button type="button" class="formatting-button" data-format="u" aria-label="Underline" title="Underline" aria-controls="description-editor">
+                        <u>U</u>
+                    </button>
+                    <button type="button" class="formatting-button" data-format="s" aria-label="Strikethrough" title="Strikethrough" aria-controls="description-editor">
+                        <s>S</s>
+                    </button>
+                </div>
+
+                <div
+                    id="description-editor"
+                    class="formatting-editor"
+                    contenteditable="true"
+                    role="textbox"
+                    aria-multiline="true"
+                    aria-label="Post description"
+                    data-placeholder="Tell the community about your post..."
+                    spellcheck="true"><?= witchyRenderPostDescription($description) ?></div>
+
+                <textarea
+                    id="description"
+                    name="description"
+                    hidden><?= htmlspecialchars($description, ENT_QUOTES, "UTF-8") ?></textarea>
+
+                <small>Select text and use the toolbar to format it.</small>
             </div>
+
         </section>
 
         <section class="create-card">
@@ -464,6 +497,7 @@ require_once __DIR__ . "/includes/user_header.php";
 </section>
 
 <script src="assets/js/upload.js" defer></script>
+<script src="assets/js/post-formatting.js" defer></script>
 
 <?php
 require_once __DIR__ . "/includes/user_footer.php";

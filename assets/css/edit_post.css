@@ -289,6 +289,77 @@
     border-color: var(--focus);
 }
 
+
+/* Rich-text description editor */
+.formatting-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.formatting-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 34px;
+    padding: 0;
+    border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+    border-radius: 6px;
+    background: transparent;
+    color: inherit;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.formatting-button:hover {
+    background: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+.formatting-button.is-active {
+    background: color-mix(in srgb, currentColor 14%, transparent);
+    border-color: currentColor;
+}
+
+.formatting-button:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+.formatting-editor {
+    min-height: 170px;
+    padding: 12px 14px;
+    border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+    border-radius: 8px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    cursor: text;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.formatting-editor:focus {
+    outline: none;
+    border-color: currentColor;
+    box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.formatting-editor:empty::before {
+    content: attr(data-placeholder);
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+.form-group textarea[hidden] {
+    display: none !important;
+}
+
+
 .form-error {
     margin: 0 0 20px;
     padding: 13px 16px;

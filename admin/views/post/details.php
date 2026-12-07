@@ -1,3 +1,7 @@
+<?php
+require_once __DIR__ . "/../../../includes/text_formatting.php";
+?>
+
 <section class="admin-content-panel">
 
     <header class="admin-content-panel-header">
@@ -42,7 +46,7 @@
     </p>
 
     <div class="admin-post-description">
-        <?= nl2br(htmlspecialchars($post["description"] ?? "", ENT_QUOTES, "UTF-8")) ?>
+        <?= witchyRenderPostDescription($post["description"] ?? "") ?>
     </div>
 
     <?php if (!empty($post["image"])): ?>

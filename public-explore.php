@@ -577,8 +577,17 @@ require_once __DIR__ . "/includes/public-header.php";
                     $isVideo = $mediaPath !== ""
                         && $mediaType === "video";
 
-                    $description = trim($post["description"] ?? "");
-                    $preview = publicExploreDescriptionPreview($description);
+                        $description = trim($post["description"] ?? "");
+
+                        $plainDescription = preg_replace(
+                            '/\[\/?(?:b|i|u|s)\]/i',
+                            '',
+                            $description
+                        );
+    
+                        $preview = publicExploreDescriptionPreview(
+                            $plainDescription ?? ""
+                        );
                     ?>
 
                     <article class="explore-cards">

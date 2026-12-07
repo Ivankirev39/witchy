@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . "/includes/session.php";
+require_once __DIR__ . "/includes/text_formatting.php";
 
 $isLandingPreview = ($_GET["preview"] ?? "") === "1";
 
@@ -310,13 +311,10 @@ require_once __DIR__ . "/includes/public-header.php";
 
                                         if ($preview === "") {
                                             $preview = "Explore this post on Witchy";
+                                        } else {
+                                            $preview = witchyPostDescriptionPreview($preview, 220);
                                         }
-
-                                        echo htmlspecialchars(
-                                            mb_strimwidth($preview, 0, 220, "..."),
-                                            ENT_QUOTES,
-                                            "UTF-8"
-                                        );
+                                        echo htmlspecialchars($preview, ENT_QUOTES, "UTF-8");
                                         ?>
                                     </p>
                                 </a>

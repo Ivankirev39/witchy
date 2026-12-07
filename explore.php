@@ -5,6 +5,7 @@ require_once __DIR__ . "/models/DBConnector.php";
 require_once __DIR__ . "/config/db.php";
 require_once __DIR__ . "/models/Post.php";
 require_once __DIR__ . "/models/User.php";
+require_once __DIR__ . "/includes/text_formatting.php";
 
 $pageTitle = "Explore | Witchy";
 $pageCss = "explore.css";
@@ -526,20 +527,11 @@ require_once __DIR__ . "/includes/user_header.php";
                             <?php if (!empty($post["description"])): ?>
 
                                 <p class="explore-cards-description">
-
-                                    <?php
-                                    echo htmlspecialchars(
-                                        mb_strimwidth(
-                                            $post["description"],
-                                            0,
-                                            140,
-                                            "..."
-                                        ),
+                                    <?= htmlspecialchars(
+                                        witchyPostDescriptionPreview($post["description"], 140),
                                         ENT_QUOTES,
                                         "UTF-8"
-                                    );
-                                    ?>
-
+                                    ) ?>
                                 </p>
 
                             <?php endif; ?>

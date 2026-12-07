@@ -1,10 +1,10 @@
 <?php
-
 require_once __DIR__ . "/includes/auth.php";
 require_once __DIR__ . "/config/db.php";
 require_once __DIR__ . "/includes/csrf.php";
 require_once __DIR__ . "/models/Post.php";
 require_once __DIR__ . "/models/PostInteraction.php";
+require_once __DIR__ . "/includes/text_formatting.php";
 
 $pageTitle = "Liked Posts | Witchy";
 $pageCss = "liked.css";
@@ -309,12 +309,7 @@ require_once __DIR__ . "/includes/user_header.php";
 
                                     <p class="saved-card-description">
                                         <?= htmlspecialchars(
-                                            mb_strimwidth(
-                                                $post["description"],
-                                                0,
-                                                140,
-                                                "..."
-                                            ),
+                                            witchyPostDescriptionPreview($post["description"], 140),
                                             ENT_QUOTES,
                                             "UTF-8"
                                         ) ?>
