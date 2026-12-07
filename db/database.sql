@@ -6,6 +6,10 @@
 -- Includes tables, relationships, indexes, views,
 -- triggers and fictional sample data.
 --
+-- Last updated: 7 December 2026
+-- of 7 December 2026 (new tables: comment_like, reports;
+-- new columns: badge.code, badge.description, users.created_at).
+--
 -- IMPORTANT: Do not run against an existing populated database.
 -- ============================================================
 
@@ -38,7 +42,11 @@ CREATE TABLE users (
 
     bio TEXT DEFAULT NULL,
     profile_image VARCHAR(255) DEFAULT NULL,
-    cover_image VARCHAR(255) DEFAULT NULL
+    cover_image VARCHAR(255) DEFAULT NULL,
+
+    -- Registration date (used e.g. for Newbie / Elder Moon badges)
+    created_at DATETIME NOT NULL
+        DEFAULT CURRENT_TIMESTAMP
 
 ) ENGINE=InnoDB;
 
@@ -106,10 +114,16 @@ CREATE TABLE comment (
         REFERENCES post(post_id)
         ON DELETE CASCADE,
 
+    -- Replies: deleting a parent comment deletes its replies
+    CONSTRAINT fk_comment_parent
+        FOREIGN KEY (parent_comment_id)
+        REFERENCES comment(comment_id)
+        ON DELETE CASCADE,
+
     INDEX idx_comment_post_created
         (post_id, created_at),
 
-    INDEX idx_comment_parent
+    INDEX idx_comment_parent_comment_id
         (parent_comment_id),
 
     INDEX idx_comment_created (created_at)
@@ -231,7 +245,16 @@ CREATE TABLE badge (
 
     name VARCHAR(100) NOT NULL,
 
-    image VARCHAR(255) DEFAULT NULL
+    image VARCHAR(255) DEFAULT NULL,
+
+    -- Unique internal identifier used by the application
+    -- (e.g. 'admin', 'newbie', 'elder_moon')
+    code VARCHAR(50) DEFAULT NULL,
+
+    -- Short text explaining how the badge is earned
+    description VARCHAR(255) DEFAULT NULL,
+
+    UNIQUE KEY code (code)
 
 ) ENGINE=InnoDB;
 
@@ -477,6 +500,7 @@ INNER JOIN users u
 -- ============================================================
 -- 18. VIEW 2 - LATEST COMMENTS
 -- ============================================================
+-- Only comments that have not been (soft) deleted are listed.
 
 CREATE VIEW v_latest_comments AS
 
@@ -485,21 +509,18 @@ SELECT
     c.post_id,
     c.user_id,
     c.comment,
-    c.created_at,
     c.media_file,
     c.media_type,
+    c.created_at,
 
-    u.username AS author_username,
-
-    p.title AS post_title
+    u.username AS author_username
 
 FROM comment c
 
 INNER JOIN users u
     ON u.user_id = c.user_id
 
-INNER JOIN post p
-    ON p.post_id = c.post_id;
+WHERE c.deleted_at IS NULL;
 
 
 -- ============================================================
@@ -903,5 +924,87 @@ CREATE TABLE IF NOT EXISTS contact_rate_limit_events (
         FOREIGN KEY (ip_hash)
         REFERENCES contact_rate_limit_keys(ip_hash)
         ON DELETE CASCADE
+
+) ENGINE=InnoDB;
+
+
+-- ============================================================
+-- COMMENT LIKES
+-- ============================================================
+-- One row per user liking a comment (same pattern as post_like).
+
+CREATE TABLE comment_like (
+    user_id INT NOT NULL,
+    comment_id INT NOT NULL,
+
+    liked_at DATETIME NOT NULL
+        DEFAULT CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (user_id, comment_id),
+
+    CONSTRAINT fk_comment_like_user
+        FOREIGN KEY (user_id)
+        REFERENCES users(user_id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_comment_like_comment
+        FOREIGN KEY (comment_id)
+        REFERENCES comment(comment_id)
+        ON DELETE CASCADE,
+
+    INDEX idx_comment_like_comment (comment_id)
+
+) ENGINE=InnoDB;
+
+
+-- ============================================================
+-- REPORTS (USERS, POSTS AND COMMENTS)
+-- ============================================================
+-- A report targets a user, a comment or a post
+-- (the unused target columns stay NULL).
+-- Reviewed by an admin: status, reviewed_at, reviewed_by.
+--
+-- Note: post_id and reviewed_by are indexed for faster admin review queries.
+
+CREATE TABLE reports (
+    report_id INT AUTO_INCREMENT PRIMARY KEY,
+
+    reporter_id INT NOT NULL,
+
+    reported_user_id INT DEFAULT NULL,
+    comment_id INT DEFAULT NULL,
+    post_id INT DEFAULT NULL,
+
+    reason VARCHAR(100) NOT NULL,
+    details TEXT DEFAULT NULL,
+
+    status ENUM(
+        'pending',
+        'reviewed',
+        'dismissed'
+    ) NOT NULL DEFAULT 'pending',
+
+    created_at DATETIME NOT NULL
+        DEFAULT CURRENT_TIMESTAMP,
+
+    reviewed_at DATETIME DEFAULT NULL,
+    reviewed_by INT DEFAULT NULL,
+
+    CONSTRAINT fk_report_reporter
+        FOREIGN KEY (reporter_id)
+        REFERENCES users(user_id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_reported_user
+        FOREIGN KEY (reported_user_id)
+        REFERENCES users(user_id)
+        ON DELETE CASCADE,
+
+    CONSTRAINT fk_report_comment
+        FOREIGN KEY (comment_id)
+        REFERENCES comment(comment_id)
+        ON DELETE CASCADE,
+
+    INDEX idx_reports_post_id (post_id)
 
 ) ENGINE=InnoDB;
