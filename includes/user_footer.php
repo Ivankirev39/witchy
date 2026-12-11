@@ -66,11 +66,10 @@ updateThemeIcons();
 
 themeToggles.forEach(function (toggle) {
     toggle.addEventListener("click", function () {
-        root.classList.toggle("dark-mode");
-        localStorage.setItem(
-            "theme",
-            root.classList.contains("dark-mode") ? "dark" : "light"
-        );
+        const isDark = root.classList.toggle("dark-mode");
+
+        document.body.classList.toggle("dark-mode", isDark);
+        localStorage.setItem("theme", isDark ? "dark" : "light");
         updateThemeIcons();
     });
 });
