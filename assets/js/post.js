@@ -353,7 +353,7 @@ document.querySelectorAll(
 
         try {
             const response = await fetch(
-                `load_more_comments.php?post_id=${encodeURIComponent(postId)}&offset=${offset}`
+                `actions/load_more_comments.php?post_id=${encodeURIComponent(postId)}&offset=${offset}`
             );
 
             if (!response.ok) throw new Error("Failed to load comments.");
@@ -893,7 +893,7 @@ async function loadPostCommentReplies(comment, button) {
         formData.append("parent_comment_id", parentCommentId);
         formData.append("offset", offset);
 
-        const response = await fetch("/get_comment_replies.php", {
+        const response = await fetch("actions/get_comment_replies.php", {
             method: "POST",
             body: formData,
             headers: {

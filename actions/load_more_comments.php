@@ -1,7 +1,7 @@
 <?php
 
-require_once __DIR__ . "/models/DBConnector.php";
-require_once __DIR__ . "/models/Comment.php";
+require_once __DIR__ . "/../models/DBConnector.php";
+require_once __DIR__ . "/../models/Comment.php";
 
 header("Content-Type: application/json; charset=utf-8");
 header("Cache-Control: no-store");

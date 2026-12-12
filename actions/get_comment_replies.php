@@ -1,8 +1,8 @@
 <?php
-require_once __DIR__ . "/includes/session.php";
-require_once __DIR__ . "/includes/csrf.php";
-require_once __DIR__ . "/models/DBConnector.php";
-require_once __DIR__ . "/models/Comment.php";
+require_once __DIR__ . "/../includes/session.php";
+require_once __DIR__ . "/../includes/csrf.php";
+require_once __DIR__ . "/../models/DBConnector.php";
+require_once __DIR__ . "/../models/Comment.php";
 
 header("Content-Type: application/json; charset=UTF-8");
 
