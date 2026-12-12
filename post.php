@@ -344,7 +344,7 @@ if ($isLoggedIn) {
             <div class="post-detail-actions">
 
                 <?php if ($isLoggedIn): ?>
-                    <form action="like_post.php" method="POST" class="post-like-form">
+                    <form action="actions/like_post.php" method="POST" class="post-like-form">
 
                         <input
                             type="hidden"
@@ -415,7 +415,7 @@ if ($isLoggedIn) {
                 <?php endif; ?>
 
                 <?php if ($isLoggedIn): ?>
-                    <form action="save_post.php" method="POST">
+                    <form action="actions/save_post.php" method="POST">
 
                         <input
                             type="hidden"
@@ -592,7 +592,7 @@ if ($isLoggedIn) {
 
                                         <?php if ($isLoggedIn): ?>
                                             <form
-                                                action="comment_like.php"
+                                                action="actions/comment_like.php"
                                                 method="POST"
                                                 class="comment-like-form">
 

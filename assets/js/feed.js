@@ -274,7 +274,7 @@ function createFeedCommentElement(comment, postId, csrfToken) {
     actions.className = "comment-actions";
 
     const likeForm = document.createElement("form");
-    likeForm.action = "comment_like.php";
+    likeForm.action = "actions/comment_like.php";
     likeForm.method = "POST";
     likeForm.className = "comment-like-form";
 
@@ -772,7 +772,7 @@ document.querySelectorAll(".post-card .load-more-comments-button").forEach(butto
         message.hidden = true;
 
         try {
-            const response = await fetch("report_submit.php", {
+            const response = await fetch("actions/report_submit.php", {
                 method: "POST",
                 body: new FormData(form),
                 headers: {
@@ -890,7 +890,7 @@ function createReplyElement(reply, postId, csrfToken) {
     actions.className = "comment-actions";
 
     const likeForm = document.createElement("form");
-    likeForm.action = "comment_like.php";
+    likeForm.action = "actions/comment_like.php";
     likeForm.method = "POST";
     likeForm.className = "comment-like-form";
 

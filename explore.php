@@ -764,7 +764,7 @@ require_once __DIR__ . "/includes/user_header.php";
                 formData.append("csrf_token", button.dataset.csrfToken);
 
                 try {
-                    const response = await fetch("like_post.php", {
+                    const response = await fetch("actions/like_post.php", {
                         method: "POST",
                         headers: {
                             "X-Requested-With": "XMLHttpRequest"

@@ -1,9 +1,9 @@
 <?php
 
-require_once __DIR__ . "/includes/auth.php";
-require_once __DIR__ . "/includes/csrf.php";
-require_once __DIR__ . "/models/DBConnector.php";
-require_once __DIR__ . "/models/Comment.php";
+require_once __DIR__ . "/../includes/auth.php";
+require_once __DIR__ . "/../includes/csrf.php";
+require_once __DIR__ . "/../models/DBConnector.php";
+require_once __DIR__ . "/../models/Comment.php";
 
 // Only allow POST requests.
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
@@ -90,7 +90,7 @@ try {
     }
 
     // Redirect for normal form submissions.
-    header("Location: post.php?id=" . $postId);
+    header("Location: " . BASE_URL . "post.php?id=" . $postId);
     exit;
 
 } catch (RuntimeException $e) {
