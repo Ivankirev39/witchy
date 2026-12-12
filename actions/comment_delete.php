@@ -1,11 +1,11 @@
 <?php
-require_once __DIR__ . "/includes/auth.php";
-require_once __DIR__ . "/models/DBConnector.php";
-require_once __DIR__ . "/models/Comment.php";
-require_once __DIR__ . "/includes/csrf.php";
+require_once __DIR__ . "/../includes/auth.php";
+require_once __DIR__ . "/../models/DBConnector.php";
+require_once __DIR__ . "/../models/Comment.php";
+require_once __DIR__ . "/../includes/csrf.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    header("Location: feed.php");
+    header("Location: " . BASE_URL . "feed.php");
     exit;
 }
 
@@ -45,7 +45,7 @@ if ($deleted) {
             continue;
         }
 
-        $commentFile = __DIR__ . "/uploads/comments/"
+        $commentFile = __DIR__ . "/../uploads/comments/"
             . basename($file);
 
         if (is_file($commentFile) && !unlink($commentFile)) {
@@ -68,9 +68,9 @@ if ($isAjax) {
 }
 
 if (($_POST["return_to"] ?? "") === "post" && $post_id > 0) {
-    header("Location: post.php?id=" . $post_id);
+    header("Location: " . BASE_URL . "post.php?id=" . $post_id);
 } else {
-    header("Location: feed.php#post-" . $post_id);
+    header("Location: " . BASE_URL . "feed.php#post-" . $post_id);
 }
 
 exit;

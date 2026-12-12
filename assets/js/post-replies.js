@@ -66,7 +66,7 @@ document.addEventListener("DOMContentLoaded", () => {
         button.disabled = true;
 
         try {
-            const response = await fetch("get_comment_replies.php", {
+            const response = await fetch("actions/get_comment_replies.php", {
                 method: "POST",
                 body: formData,
                 credentials: "same-origin"

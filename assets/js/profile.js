@@ -262,7 +262,7 @@ if (
         reportMessage.hidden = true;
 
         try {
-            const response = await fetch("report_submit.php", {
+            const response = await fetch("actions/report_submit.php", {
                 method: "POST",
                 body: new FormData(reportForm),
                 headers: {

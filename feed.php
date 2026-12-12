@@ -122,7 +122,7 @@ require_once __DIR__ . "/includes/user_header.php";
                         <p><?= htmlspecialchars($post["created_at"], ENT_QUOTES, "UTF-8") ?></p>
                     </div>
                     <?php if ((int) $post["user_id"] !== $user_id): ?>
-                        <form action="follow_user.php" method="POST" class="feed-follow-form">
+                        <form action="actions/follow_user.php" method="POST" class="feed-follow-form">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, "UTF-8") ?>">
                             <input type="hidden" name="user_id" value="<?= (int) $post["user_id"] ?>">
                             <button
@@ -186,7 +186,7 @@ require_once __DIR__ . "/includes/user_header.php";
                 <!-- POST ACTIONS -->
                 <div class="post-actions">
                     <!-- LIKE -->
-                    <form action="like_post.php" method="POST" class="like-form">
+                    <form action="actions/like_post.php" method="POST" class="like-form">
                         <input
                             type="hidden"
                             name="csrf_token"
@@ -220,7 +220,7 @@ require_once __DIR__ . "/includes/user_header.php";
                         <span class="comment-count"><?= (int) $post["comment_count"] ?></span>
                     </button>
                     <!-- SAVE -->
-                    <form action="save_post.php" method="POST" class="save-form">
+                    <form action="actions/save_post.php" method="POST" class="save-form">
                         <input type="hidden" name="post_id" value="<?= $postId ?>">
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, "UTF-8") ?>">
                         <button
@@ -241,7 +241,7 @@ require_once __DIR__ . "/includes/user_header.php";
                     <!-- DELETE POST -->
                     <?php if ((int) $post["user_id"] === $user_id): ?>
                         <form
-                            action="delete_post.php"
+                            action="actions/delete_post.php"
                             method="POST"
                             onsubmit="return confirm('Are you sure you want to delete this post?');">
                             <input type="hidden" name="post_id" value="<?= $postId ?>">
@@ -325,7 +325,7 @@ require_once __DIR__ . "/includes/user_header.php";
                                     <?php endif; ?>
 
                                     <?php if ((int) $comment["user_id"] === $user_id): ?>
-                                        <form action="comment_delete.php" method="POST" class="delete-comment-form">
+                                        <form action="actions/comment_delete.php" method="POST" class="delete-comment-form">
                                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, "UTF-8") ?>">
                                             <input type="hidden" name="comment_id" value="<?= $commentId ?>">
                                             <input type="hidden" name="post_id" value="<?= $postId ?>">
@@ -346,7 +346,7 @@ require_once __DIR__ . "/includes/user_header.php";
                                 <small><?= htmlspecialchars($comment["created_at"], ENT_QUOTES, "UTF-8") ?></small>
 
                                 <div class="comment-actions">
-                                    <form action="comment_like.php" method="POST" class="comment-like-form">
+                                    <form action="actions/comment_like.php" method="POST" class="comment-like-form">
                                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, "UTF-8") ?>">
                                         <input type="hidden" name="comment_id" value="<?= $commentId ?>">
                                         <input type="hidden" name="post_id" value="<?= $postId ?>">
@@ -366,7 +366,7 @@ require_once __DIR__ . "/includes/user_header.php";
                                     </button>
                                 </div>
 
-                                <form action="comment_post.php" method="POST" class="comment-reply-form" hidden>
+                                <form action="actions/comment_post.php" method="POST" class="comment-reply-form" hidden>
                                     <input type="hidden" name="post_id" value="<?= $postId ?>">
                                     <input type="hidden" name="parent_comment_id" value="<?= $commentId ?>">
                                     <input type="hidden" name="return_to" value="feed">
@@ -405,7 +405,7 @@ require_once __DIR__ . "/includes/user_header.php";
                     <?php endif; ?>
 
                     <!-- ADD COMMENT -->
-                    <form action="comment_post.php" method="POST" enctype="multipart/form-data" class="comment-form">
+                    <form action="actions/comment_post.php" method="POST" enctype="multipart/form-data" class="comment-form">
                         <input type="hidden" name="post_id" value="<?= $postId ?>">
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, "UTF-8") ?>">
                         <input type="text" name="comment" placeholder="Write a comment..." maxlength="500" autocomplete="off">

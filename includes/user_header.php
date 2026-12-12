@@ -284,7 +284,7 @@ $profileImageUrl = BASE_URL . ltrim($profileImage, "/");
                 </p>
             <?php endif; ?>
 
-            <form method="POST" action="<?= BASE_URL ?>logout.php" class="logout-form">
+            <form method="POST" action="<?= BASE_URL ?>actions/logout.php" class="logout-form">
                 <input
                     type="hidden"
                     name="csrf_token"

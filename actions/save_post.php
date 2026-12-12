@@ -1,17 +1,17 @@
 <?php
-require_once __DIR__ . "/includes/auth.php";
-require_once __DIR__ . "/models/DBConnector.php";
-require_once __DIR__ . "/models/Post.php";
-require_once __DIR__ . "/config/db.php";
-require_once __DIR__ . "/includes/csrf.php";
-require_once __DIR__ . "/models/PostInteraction.php";
+require_once __DIR__ . "/../includes/auth.php";
+require_once __DIR__ . "/../models/DBConnector.php";
+require_once __DIR__ . "/../models/Post.php";
+require_once __DIR__ . "/../config/db.php";
+require_once __DIR__ . "/../includes/csrf.php";
+require_once __DIR__ . "/../models/PostInteraction.php";
 
 $isAjax =
     isset($_SERVER["HTTP_X_REQUESTED_WITH"]) &&
     strtolower($_SERVER["HTTP_X_REQUESTED_WITH"]) === "xmlhttprequest";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    header("Location: feed.php");
+    header("Location: " . BASE_URL . "feed.php");
     exit;
 }
 
@@ -37,7 +37,7 @@ if ($postId <= 0) {
         exit;
     }
 
-    header("Location: feed.php");
+    header("Location: " . BASE_URL . "feed.php");
     exit;
 }
 
@@ -62,7 +62,7 @@ try {
         exit;
     }
 
-    header("Location: feed.php");
+    header("Location: " . BASE_URL . "feed.php");
     exit;
 }
 
@@ -78,11 +78,11 @@ if ($isAjax) {
 }
 
 if (($_POST["redirect"] ?? "") === "saved.php") {
-    header("Location: saved.php");
+    header("Location: " . BASE_URL . "saved.php");
 } elseif (($_POST["return_to"] ?? "") === "post") {
-    header("Location: post.php?id=" . $postId);
+    header("Location: " . BASE_URL . "post.php?id=" . $postId);
 } else {
-    header("Location: feed.php#post-" . $postId);
+    header("Location: " . BASE_URL . "feed.php#post-" . $postId);
 }
 
 exit;

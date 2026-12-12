@@ -263,7 +263,7 @@ document.querySelector(".post-detail-comment-form")
             meta.append(author, date);
 
             const deleteForm = document.createElement("form");
-            deleteForm.action = "comment_delete.php";
+            deleteForm.action = "actions/comment_delete.php";
             deleteForm.method = "POST";
             deleteForm.className = "delete-comment-form";
 
@@ -353,7 +353,7 @@ document.querySelectorAll(
 
         try {
             const response = await fetch(
-                `load_more_comments.php?post_id=${encodeURIComponent(postId)}&offset=${offset}`
+                `actions/load_more_comments.php?post_id=${encodeURIComponent(postId)}&offset=${offset}`
             );
 
             if (!response.ok) throw new Error("Failed to load comments.");
@@ -423,7 +423,7 @@ document.querySelectorAll(
                     meta.appendChild(reportButton);
                 } else {
                     const deleteForm = document.createElement("form");
-                    deleteForm.action = "comment_delete.php";
+                    deleteForm.action = "actions/comment_delete.php";
                     deleteForm.method = "POST";
                     deleteForm.className = "delete-comment-form";
 
@@ -504,7 +504,7 @@ document.querySelectorAll(
 });
 
 document.querySelector(
-    '.post-detail-actions form[action="save_post.php"]'
+    '.post-detail-actions form[action="actions/save_post.php"]'
 )?.addEventListener("submit", async (event) => {
     event.preventDefault();
 
@@ -622,7 +622,7 @@ document.querySelector(
         message.hidden = true;
 
         try {
-            const response = await fetch("report_submit.php", {
+            const response = await fetch("actions/report_submit.php", {
                 method: "POST",
                 body: new FormData(form),
                 headers: {
@@ -774,7 +774,7 @@ function createPostReplyElement(reply, postId, csrfToken) {
 
     if (Number(reply.user_id) === currentUserId) {
         const deleteForm = document.createElement("form");
-        deleteForm.action = "comment_delete.php";
+        deleteForm.action = "actions/comment_delete.php";
         deleteForm.method = "POST";
         deleteForm.className = "delete-comment-form";
 
@@ -824,7 +824,7 @@ function createPostReplyElement(reply, postId, csrfToken) {
     actions.className = "comment-actions";
 
     const likeForm = document.createElement("form");
-    likeForm.action = "comment_like.php";
+    likeForm.action = "actions/comment_like.php";
     likeForm.method = "POST";
     likeForm.className = "comment-like-form";
 
@@ -893,7 +893,7 @@ async function loadPostCommentReplies(comment, button) {
         formData.append("parent_comment_id", parentCommentId);
         formData.append("offset", offset);
 
-        const response = await fetch("/get_comment_replies.php", {
+        const response = await fetch("actions/get_comment_replies.php", {
             method: "POST",
             body: formData,
             headers: {

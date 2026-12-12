@@ -231,7 +231,7 @@ function createFeedCommentElement(comment, postId, csrfToken) {
 
     if (userId === currentUserId) {
         const deleteForm = document.createElement("form");
-        deleteForm.action = "comment_delete.php";
+        deleteForm.action = "actions/comment_delete.php";
         deleteForm.method = "POST";
         deleteForm.className = "delete-comment-form";
 
@@ -274,7 +274,7 @@ function createFeedCommentElement(comment, postId, csrfToken) {
     actions.className = "comment-actions";
 
     const likeForm = document.createElement("form");
-    likeForm.action = "comment_like.php";
+    likeForm.action = "actions/comment_like.php";
     likeForm.method = "POST";
     likeForm.className = "comment-like-form";
 
@@ -320,7 +320,7 @@ function createFeedCommentElement(comment, postId, csrfToken) {
     actions.appendChild(replyToggle);
 
     const replyForm = document.createElement("form");
-    replyForm.action = "comment_post.php";
+    replyForm.action = "actions/comment_post.php";
     replyForm.method = "POST";
     replyForm.className = "comment-reply-form";
     replyForm.hidden = true;
@@ -647,7 +647,7 @@ document.querySelectorAll(".post-card .load-more-comments-button").forEach(butto
 
         try {
             const response = await fetch(
-                `load_more_comments.php?post_id=${encodeURIComponent(postId)}&offset=${offset}`
+                `actions/load_more_comments.php?post_id=${encodeURIComponent(postId)}&offset=${offset}`
             );
 
             if (!response.ok) {
@@ -772,7 +772,7 @@ document.querySelectorAll(".post-card .load-more-comments-button").forEach(butto
         message.hidden = true;
 
         try {
-            const response = await fetch("report_submit.php", {
+            const response = await fetch("actions/report_submit.php", {
                 method: "POST",
                 body: new FormData(form),
                 headers: {
@@ -847,7 +847,7 @@ function createReplyElement(reply, postId, csrfToken) {
 
     if (Number(reply.user_id) === currentUserId) {
         const deleteForm = document.createElement("form");
-        deleteForm.action = "comment_delete.php";
+        deleteForm.action = "actions/comment_delete.php";
         deleteForm.method = "POST";
         deleteForm.className = "delete-comment-form";
 
@@ -890,7 +890,7 @@ function createReplyElement(reply, postId, csrfToken) {
     actions.className = "comment-actions";
 
     const likeForm = document.createElement("form");
-    likeForm.action = "comment_like.php";
+    likeForm.action = "actions/comment_like.php";
     likeForm.method = "POST";
     likeForm.className = "comment-like-form";
 
@@ -1119,7 +1119,7 @@ async function loadCommentReplies(comment, button) {
         formData.append("parent_comment_id", parentCommentId);
         formData.append("offset", offset);
 
-        const response = await fetch("get_comment_replies.php", {
+        const response = await fetch("actions/get_comment_replies.php", {
             method: "POST",
             body: formData,
             headers: {

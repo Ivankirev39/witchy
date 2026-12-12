@@ -52,7 +52,7 @@ require_once __DIR__ . "/includes/user_header.php";
                 </div>
             <?php endif; ?>
 
-            <form action="delete_account.php" method="POST">
+            <form action="actions/delete_account.php" method="POST">
 
                 <input
                     type="hidden"

@@ -1,15 +1,15 @@
 <?php
 
-require_once __DIR__ . "/includes/auth.php";
-require_once __DIR__ . "/includes/csrf.php";
-require_once __DIR__ . "/models/DBConnector.php";
-require_once __DIR__ . "/models/Post.php";
-require_once __DIR__ . "/models/PostInteraction.php";
-require_once __DIR__ . "/includes/notifications.php";
-require_once __DIR__ . "/models/Badge.php";
+require_once __DIR__ . "/../includes/auth.php";
+require_once __DIR__ . "/../includes/csrf.php";
+require_once __DIR__ . "/../models/DBConnector.php";
+require_once __DIR__ . "/../models/Post.php";
+require_once __DIR__ . "/../models/PostInteraction.php";
+require_once __DIR__ . "/../includes/notifications.php";
+require_once __DIR__ . "/../models/Badge.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    header("Location: feed.php");
+    header("Location: " . BASE_URL . "feed.php");
     exit;
 }
 
@@ -104,5 +104,5 @@ if (
     exit;
 }
 
-header("Location: post.php?id=" . $postId);
+header("Location: " . BASE_URL . "post.php?id=" . $postId);
 exit;

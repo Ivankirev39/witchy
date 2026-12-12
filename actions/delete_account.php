@@ -1,21 +1,21 @@
 <?php
-require_once __DIR__ . "/includes/auth.php";
-require_once __DIR__ . "/includes/csrf.php";
-require_once __DIR__ . "/config/db.php";
-require_once __DIR__ . "/models/User.php";
+require_once __DIR__ . "/../includes/auth.php";
+require_once __DIR__ . "/../includes/csrf.php";
+require_once __DIR__ . "/../config/db.php";
+require_once __DIR__ . "/../models/User.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     $_SESSION["delete_error"] =
         "Please use the form in Account Settings to delete your account.";
 
-    header("Location: settings.php", true, 303);
+    header("Location: " . BASE_URL . "settings.php", true, 303);
     exit;
 }
 if (!csrf_valid($_POST["csrf_token"] ?? null)) {
     $_SESSION["delete_error"] =
         "Your request could not be verified. Please try again.";
 
-    header("Location: settings.php", true, 303);
+    header("Location: " . BASE_URL . "settings.php", true, 303);
     exit;
 }
 
@@ -24,7 +24,7 @@ $confirmed = isset($_POST["confirm_delete"]);
 
 if (!is_string($password) || !$confirmed || $password === "") {
     $_SESSION["delete_error"] = "Please confirm the deletion and enter your password.";
-    header("Location: settings.php");
+    header("Location: " . BASE_URL . "settings.php");
     exit;
 }
 
@@ -36,15 +36,15 @@ try {
 
     if ($files === null) {
         $_SESSION["delete_error"] = "Incorrect password.";
-        header("Location: settings.php");
+        header("Location: " . BASE_URL . "settings.php");
         exit;
     }
 
     // Remove files from the relevant upload folders
     $folders = [
-        "profiles" => __DIR__ . "/uploads/profiles/",
-        "posts" => __DIR__ . "/uploads/posts/",
-        "comments" => __DIR__ . "/uploads/comments/"
+        "profiles" => __DIR__ . "/../uploads/profiles/",
+        "posts" => __DIR__ . "/../uploads/posts/",
+        "comments" => __DIR__ . "/../uploads/comments/"
     ];
 
     
@@ -132,20 +132,20 @@ try {
         error_log("Failed to regenerate session after account deletion.");
 
         session_destroy();
-        header("Location: account_deleted.php");
+        header("Location: " . BASE_URL . "account_deleted.php");
         exit;
     }
 
     // Show the account deletion confirmation
     $_SESSION["account_deleted_message"] = true;
 
-    header("Location: account_deleted.php");
+    header("Location: " . BASE_URL . "account_deleted.php");
     exit;
 
 } catch (Throwable $e) {
     error_log($e->getMessage());
 
     $_SESSION["delete_error"] = "Something went wrong. Please try again.";
-    header("Location: settings.php");
+    header("Location: " . BASE_URL . "settings.php");
     exit;
 }
