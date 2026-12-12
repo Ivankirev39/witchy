@@ -285,7 +285,7 @@ if ($isLoggedIn) {
                                         <span>Edit post</span>
                                     </a>
 
-                                    <form action="delete_post.php" method="POST" class="delete-post-form">
+                                    <form action="actions/delete_post.php" method="POST" class="delete-post-form">
                                         <input
                                             type="hidden"
                                             name="csrf_token"
@@ -536,7 +536,7 @@ if ($isLoggedIn) {
                                             (int) $comment["user_id"] === $user_id
                                         ): ?>
                                             <form
-                                                action="comment_delete.php"
+                                                action="actions/comment_delete.php"
                                                 method="POST"
                                                 class="delete-comment-form">
 
@@ -637,7 +637,7 @@ if ($isLoggedIn) {
 
                                     <?php if ($isLoggedIn): ?>
                                         <form
-                                            action="comment_post.php"
+                                            action="actions/comment_post.php"
                                             method="POST"
                                             class="comment-reply-form"
                                             data-parent-comment-id="<?= $commentId ?>"
@@ -732,7 +732,7 @@ if ($isLoggedIn) {
 
                 <?php if ($isLoggedIn): ?>
                     <form
-                        action="comment_post.php"
+                        action="actions/comment_post.php"
                         method="POST"
                         enctype="multipart/form-data"
                         class="post-detail-comment-form">

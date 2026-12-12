@@ -1,19 +1,19 @@
 <?php
 
-require_once __DIR__ . "/includes/auth.php";
-require_once __DIR__ . "/models/DBConnector.php";
-require_once __DIR__ . "/models/Comment.php";
-require_once __DIR__ . "/includes/notifications.php";
-require_once __DIR__ . "/includes/csrf.php";
-require_once __DIR__ . "/models/Post.php";
-require_once __DIR__ . "/models/KeywordFilter.php";
-require_once __DIR__ . "/models/ImageConverter.php";
-require_once __DIR__ . "/models/UploadQuota.php";
+require_once __DIR__ . "/../includes/auth.php";
+require_once __DIR__ . "/../models/DBConnector.php";
+require_once __DIR__ . "/../models/Comment.php";
+require_once __DIR__ . "/../includes/notifications.php";
+require_once __DIR__ . "/../includes/csrf.php";
+require_once __DIR__ . "/../models/Post.php";
+require_once __DIR__ . "/../models/KeywordFilter.php";
+require_once __DIR__ . "/../models/ImageConverter.php";
+require_once __DIR__ . "/../models/UploadQuota.php";
 
 
 // Only allow POST requests.
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    header("Location: feed.php");
+    header("Location: " . BASE_URL . "feed.php");
     exit;
 }
 
@@ -107,7 +107,7 @@ if ($commentText === "") {
             "message" => "Comment cannot be empty."
         ]);
     } else {
-        header("Location: " . $returnUrl);
+        header("Location: " . BASE_URL . $returnUrl);
     }
 
     exit;
@@ -197,7 +197,7 @@ if ($hasMedia) {
     }
 
     if ($error === null) {
-        $directory = __DIR__ . "/uploads/comments/";
+        $directory = __DIR__ . "/../uploads/comments/";
 
         try {
             $converter = new ImageConverter();
@@ -284,7 +284,7 @@ try {
     }
 } catch (Throwable $e) {
     if ($mediaFile !== null) {
-        @unlink(__DIR__ . "/uploads/comments/" . $mediaFile);
+        @unlink(__DIR__ . "/../uploads/comments/" . $mediaFile);
     }
 
     error_log("Comment creation error: " . $e->getMessage());
@@ -367,5 +367,5 @@ if ($isAjax) {
 }
 
 // Normal form submission.
-header("Location: " . $returnUrl);
+header("Location: " . BASE_URL . $returnUrl);
 exit;

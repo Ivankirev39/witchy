@@ -1,11 +1,11 @@
 <?php
-require_once __DIR__ . "/includes/auth.php";
-require_once __DIR__ . "/models/DBConnector.php";
-require_once __DIR__ . "/models/Post.php";
-require_once __DIR__ . "/includes/csrf.php";
+require_once __DIR__ . "/../includes/auth.php";
+require_once __DIR__ . "/../models/DBConnector.php";
+require_once __DIR__ . "/../models/Post.php";
+require_once __DIR__ . "/../includes/csrf.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    header("Location: feed.php");
+    header("Location: " . BASE_URL . "feed.php");
     exit;
 }
 
@@ -18,7 +18,7 @@ $userId = (int) $_SESSION["user_id"];
 $postId = (int) ($_POST["post_id"] ?? 0);
 
 if ($postId <= 0) {
-    header("Location: feed.php");
+    header("Location: " . BASE_URL . "feed.php");
     exit;
 }
 
@@ -30,8 +30,8 @@ $deletedFiles = $postModel->deletePost($postId, $userId);
 
 if ($deletedFiles !== null) {
     $directories = [
-        "posts" => __DIR__ . "/uploads/posts/",
-        "comments" => __DIR__ . "/uploads/comments/"
+        "posts" => __DIR__ . "/../uploads/posts/",
+        "comments" => __DIR__ . "/../uploads/comments/"
     ];
 
     foreach ($directories as $type => $directory) {
@@ -45,5 +45,5 @@ if ($deletedFiles !== null) {
     }
 }
 
-header("Location: feed.php");
+header("Location: " . BASE_URL . "feed.php");
 exit;

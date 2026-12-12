@@ -263,7 +263,7 @@ document.querySelector(".post-detail-comment-form")
             meta.append(author, date);
 
             const deleteForm = document.createElement("form");
-            deleteForm.action = "comment_delete.php";
+            deleteForm.action = "actions/comment_delete.php";
             deleteForm.method = "POST";
             deleteForm.className = "delete-comment-form";
 
@@ -423,7 +423,7 @@ document.querySelectorAll(
                     meta.appendChild(reportButton);
                 } else {
                     const deleteForm = document.createElement("form");
-                    deleteForm.action = "comment_delete.php";
+                    deleteForm.action = "actions/comment_delete.php";
                     deleteForm.method = "POST";
                     deleteForm.className = "delete-comment-form";
 
@@ -774,7 +774,7 @@ function createPostReplyElement(reply, postId, csrfToken) {
 
     if (Number(reply.user_id) === currentUserId) {
         const deleteForm = document.createElement("form");
-        deleteForm.action = "comment_delete.php";
+        deleteForm.action = "actions/comment_delete.php";
         deleteForm.method = "POST";
         deleteForm.className = "delete-comment-form";
 

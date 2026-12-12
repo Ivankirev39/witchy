@@ -231,7 +231,7 @@ function createFeedCommentElement(comment, postId, csrfToken) {
 
     if (userId === currentUserId) {
         const deleteForm = document.createElement("form");
-        deleteForm.action = "comment_delete.php";
+        deleteForm.action = "actions/comment_delete.php";
         deleteForm.method = "POST";
         deleteForm.className = "delete-comment-form";
 
@@ -320,7 +320,7 @@ function createFeedCommentElement(comment, postId, csrfToken) {
     actions.appendChild(replyToggle);
 
     const replyForm = document.createElement("form");
-    replyForm.action = "comment_post.php";
+    replyForm.action = "actions/comment_post.php";
     replyForm.method = "POST";
     replyForm.className = "comment-reply-form";
     replyForm.hidden = true;
@@ -847,7 +847,7 @@ function createReplyElement(reply, postId, csrfToken) {
 
     if (Number(reply.user_id) === currentUserId) {
         const deleteForm = document.createElement("form");
-        deleteForm.action = "comment_delete.php";
+        deleteForm.action = "actions/comment_delete.php";
         deleteForm.method = "POST";
         deleteForm.className = "delete-comment-form";
 
