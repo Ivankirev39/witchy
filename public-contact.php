@@ -438,11 +438,7 @@ require_once __DIR__ . "/includes/public-header.php";
                     <span>Community Rules</span>
                     <span aria-hidden="true">→</span>
                 </a>
-
-                <a href="about.php" class="contact-info-link">
-                    <span>About Witchy</span>
-                    <span aria-hidden="true">→</span>
-                </a>
+                
 
             </div>
 

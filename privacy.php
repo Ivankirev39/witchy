@@ -369,11 +369,6 @@ require_once __DIR__ . "/includes/public-header.php";
         </p>
 
         <div class="legal-actions">
-            <a href="about.php"
-               class="button button-primary">
-                About Witchy
-            </a>
-
             <a href="terms.php"
                class="button button-secondary">
                 Terms of Service
