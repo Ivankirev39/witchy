@@ -1,7 +1,7 @@
 <?php
-require_once __DIR__ . "/includes/auth.php";
-require_once __DIR__ . "/config/db.php";
-require_once __DIR__ . "/includes/csrf.php";
+require_once __DIR__ . "/../includes/auth.php";
+require_once __DIR__ . "/../config/db.php";
+require_once __DIR__ . "/../includes/csrf.php";
 
 $isAjax = isset($_SERVER["HTTP_X_REQUESTED_WITH"])
     && strtolower($_SERVER["HTTP_X_REQUESTED_WITH"]) === "xmlhttprequest";
@@ -22,14 +22,14 @@ function pinResponse(bool $success, string $status, int $httpCode = 200): void
     }
 
     header(
-        "Location: profile.php?id=" . $userId .
+        "Location: " . BASE_URL . "profile.php?id=" . $userId .
         "&pin_status=" . $status
     );
     exit;
 }
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    header("Location: feed.php");
+    header("Location: " . BASE_URL . "feed.php");
     exit;
 }
 

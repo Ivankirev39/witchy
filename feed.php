@@ -122,7 +122,7 @@ require_once __DIR__ . "/includes/user_header.php";
                         <p><?= htmlspecialchars($post["created_at"], ENT_QUOTES, "UTF-8") ?></p>
                     </div>
                     <?php if ((int) $post["user_id"] !== $user_id): ?>
-                        <form action="follow_user.php" method="POST" class="feed-follow-form">
+                        <form action="actions/follow_user.php" method="POST" class="feed-follow-form">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(csrf_token(), ENT_QUOTES, "UTF-8") ?>">
                             <input type="hidden" name="user_id" value="<?= (int) $post["user_id"] ?>">
                             <button

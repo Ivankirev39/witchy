@@ -1,6 +1,7 @@
 <?php
-require_once __DIR__ . "/includes/session.php";
-require_once __DIR__ . "/includes/csrf.php";
+require_once __DIR__ . "/../config/bootstrap.php";
+require_once __DIR__ . "/../includes/session.php";
+require_once __DIR__ . "/../includes/csrf.php";
 
 
 // Only accept POST
@@ -42,5 +43,5 @@ if (ini_get("session.use_cookies")) {
 session_destroy();
 
 
-header("Location: login.php");
+header("Location: " . BASE_URL . "login.php");
 exit;

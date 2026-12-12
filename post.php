@@ -210,7 +210,7 @@ if ($isLoggedIn) {
                     $isLoggedIn &&
                     (int) $post["user_id"] !== $user_id
                 ): ?>
-                    <form action="follow_user.php" method="POST">
+                    <form action="actions/follow_user.php" method="POST">
 
                         <input
                             type="hidden"

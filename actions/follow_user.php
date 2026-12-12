@@ -1,13 +1,13 @@
 <?php
-require_once __DIR__ . "/includes/auth.php";
-require_once __DIR__ . "/includes/csrf.php";
-require_once __DIR__ . "/config/db.php";
-require_once __DIR__ . "/includes/notifications.php";
-require_once __DIR__ . "/models/User.php";
-require_once __DIR__ . "/models/Follow.php";
+require_once __DIR__ . "/../includes/auth.php";
+require_once __DIR__ . "/../includes/csrf.php";
+require_once __DIR__ . "/../config/db.php";
+require_once __DIR__ . "/../includes/notifications.php";
+require_once __DIR__ . "/../models/User.php";
+require_once __DIR__ . "/../models/Follow.php";
 
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    header("Location: feed.php");
+    header("Location: " . BASE_URL . "feed.php");
     exit;
 }
 
@@ -97,13 +97,13 @@ if (($_SERVER["HTTP_X_REQUESTED_WITH"] ?? "") === "XMLHttpRequest") {
 $returnTo = $_POST["return_to"] ?? "";
 
 if (preg_match('/^profile\.php\?id=\d+$/', $returnTo)) {
-    header("Location: " . $returnTo);
+    header("Location: " . BASE_URL . $returnTo);
 } elseif (preg_match('/^feed\.php#post-\d+$/', $returnTo)) {
-    header("Location: " . $returnTo);
+    header("Location: " . BASE_URL . $returnTo);
 } elseif ((int) ($_POST["return_post"] ?? 0) > 0) {
-    header("Location: post.php?id=" . (int) $_POST["return_post"]);
+    header("Location: " . BASE_URL . "post.php?id=" . (int) $_POST["return_post"]);
 } else {
-    header("Location: feed.php");
+    header("Location: " . BASE_URL . "feed.php");
 }
 
 exit;

@@ -239,7 +239,7 @@ require_once __DIR__ . "/includes/user_header.php";
                 <?php else: ?>
                     <div class="profile-user-actions">
                         <form
-                            action="<?= BASE_URL ?>follow_user.php"
+                            action="<?= BASE_URL ?>actions/follow_user.php"
                             method="POST"
                             class="profile-follow-form">
                             <input
@@ -432,7 +432,7 @@ require_once __DIR__ . "/includes/user_header.php";
                         <?php if ($is_own_profile): ?>
 
                             <form
-                                action="<?= BASE_URL ?>profile_pin.php"
+                                action="<?= BASE_URL ?>actions/profile_pin.php"
                                 method="POST"
                                 class="profile-pin-form">
                                 <input
